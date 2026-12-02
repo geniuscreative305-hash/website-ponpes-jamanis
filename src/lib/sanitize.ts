@@ -1,46 +1,40 @@
-import sanitizeHtml from "sanitize-html";
+import xss from "xss";
+
+const ALLOWED_HTML_WHITELIST: Record<string, string[]> = {
+  p: ["class"],
+  br: [],
+  strong: ["class"],
+  b: ["class"],
+  em: ["class"],
+  i: ["class"],
+  u: ["class"],
+  s: ["class"],
+  blockquote: ["class"],
+  h2: ["class"],
+  h3: ["class"],
+  h4: ["class"],
+  ul: ["class"],
+  ol: ["class"],
+  li: ["class"],
+  a: ["href", "target", "rel", "title", "class"],
+  img: ["src", "alt", "title", "class", "width", "height"],
+  table: ["class"],
+  thead: ["class"],
+  tbody: ["class"],
+  tr: ["class"],
+  th: ["class"],
+  td: ["class"],
+  hr: ["class"],
+  span: ["class"],
+  div: ["class"],
+};
 
 export function sanitizeHtmlContent(dirtyHtml: string): string {
   if (!dirtyHtml) return "";
-  return sanitizeHtml(dirtyHtml, {
-    allowedTags: [
-      "p",
-      "br",
-      "strong",
-      "b",
-      "em",
-      "i",
-      "u",
-      "s",
-      "blockquote",
-      "h2",
-      "h3",
-      "h4",
-      "ul",
-      "ol",
-      "li",
-      "a",
-      "img",
-      "table",
-      "thead",
-      "tbody",
-      "tr",
-      "th",
-      "td",
-      "hr",
-      "span",
-      "div",
-    ],
-    allowedAttributes: {
-      a: ["href", "target", "rel", "title", "class"],
-      img: ["src", "alt", "title", "class", "width", "height"],
-      "*": ["class"],
-    },
-    allowedSchemes: ["http", "https", "mailto"],
-    allowedSchemesByTag: {
-      img: ["http", "https"],
-    },
-    disallowedTagsMode: "discard",
+  return xss(dirtyHtml, {
+    whiteList: ALLOWED_HTML_WHITELIST,
+    stripIgnoreTag: true,
+    stripIgnoreTagBody: ["script", "style", "iframe", "object", "embed"],
   });
 }
 

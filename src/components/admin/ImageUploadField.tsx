@@ -26,6 +26,12 @@ export default function ImageUploadField({
     const file = e.target.files?.[0];
     if (!file) return;
 
+    if (file.size > 2 * 1024 * 1024) {
+      onNotify?.("Ukuran gambar melebihi batas maksimal 2 MB.", "error");
+      e.target.value = "";
+      return;
+    }
+
     setUploading(true);
     try {
       const formData = new FormData();
@@ -37,9 +43,19 @@ export default function ImageUploadField({
         method: "POST",
         body: formData,
       });
-      const json = await res.json();
-      if (!res.ok || !json.ok) {
-        onNotify?.(json.error || "Gagal mengunggah gambar.", "error");
+      const rawText = await res.text();
+      let json: { ok?: boolean; data?: { url?: string }; error?: string } | null = null;
+      try {
+        json = rawText ? JSON.parse(rawText) : null;
+      } catch {
+        json = null;
+      }
+
+      if (!res.ok || !json || !json.ok || !json.data?.url) {
+        onNotify?.(
+          json?.error || `Gagal mengunggah gambar (HTTP ${res.status}).`,
+          "error"
+        );
         return;
       }
       onChange(json.data.url);

@@ -44,20 +44,27 @@ export async function POST(request: Request) {
 
   const safeName = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${check.ext}`;
 
-  const blob = await put(safeName, buffer, {
-    access: "public",
-    contentType:
-      check.ext === "svg"
-        ? "image/svg+xml"
-        : check.ext === "ico"
-          ? "image/x-icon"
-          : check.ext === "png"
-            ? "image/png"
-            : check.ext === "webp"
-              ? "image/webp"
-              : "image/jpeg",
-  });
+  try {
+    const blob = await put(safeName, buffer, {
+      access: "public",
+      contentType:
+        check.ext === "svg"
+          ? "image/svg+xml"
+          : check.ext === "ico"
+            ? "image/x-icon"
+            : check.ext === "png"
+              ? "image/png"
+              : check.ext === "webp"
+                ? "image/webp"
+                : "image/jpeg",
+    });
 
-  return jsonOk({ url: blob.url, sizeKb: Math.max(1, Math.round(buffer.length / 1024)) });
+    return jsonOk({ url: blob.url, sizeKb: Math.max(1, Math.round(buffer.length / 1024)) });
+  } catch (err) {
+    return jsonError(
+      `Gagal mengunggah ke Vercel Blob: ${(err as Error).message || "Periksa BLOB_READ_WRITE_TOKEN dan pastikan Blob Store bertipe Public."}`,
+      500
+    );
+  }
 }
 
