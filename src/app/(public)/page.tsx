@@ -24,6 +24,7 @@ import HeroSlider from "@/components/public/HeroSlider";
 import InstitutionsFilterGrid from "@/components/public/InstitutionsFilterGrid";
 import GalleryLightboxSection from "@/components/public/GalleryLightboxSection";
 import PrayerTimesWidget from "@/components/public/PrayerTimesWidget";
+import StatsCountBand from "@/components/public/StatsCountBand";
 import JsonLd from "@/components/public/JsonLd";
 
 export const revalidate = 3600;
@@ -221,23 +222,8 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 5. PITA STATISTIK PESANTREN */}
-      <section className="border-y-4 border-[#B45309] bg-[#064E3B] py-12 text-white sm:py-14">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
-            {settings.statsJson.map((stat, idx) => (
-              <div key={idx} className="text-center">
-                <p className="font-serif text-3xl font-bold tracking-tight text-amber-300 sm:text-4xl lg:text-5xl">
-                  {stat.value}
-                </p>
-                <p className="mt-2 text-xs font-semibold uppercase tracking-wider text-emerald-100 sm:text-sm">
-                  {stat.label}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* 5. PITA STATISTIK PESANTREN (ANIMASI COUNT-UP) */}
+      <StatsCountBand stats={settings.statsJson} />
 
       {/* 6. BERITA TERBARU & AGENDA MENDATANG (2 KOLOM) */}
       <section className="bg-[#F6F8F7] py-16 sm:py-20">

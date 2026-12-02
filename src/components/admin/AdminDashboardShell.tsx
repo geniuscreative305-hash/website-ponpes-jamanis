@@ -213,7 +213,7 @@ export default function AdminDashboardShell({
     <div className="flex min-h-screen bg-[#F6F8F7]">
       {/* Sidebar WordPress-Style */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-[#064E3B] text-emerald-50 transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex h-screen w-64 shrink-0 flex-col bg-[#064E3B] text-emerald-50 transition-transform lg:sticky lg:top-0 lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -331,6 +331,15 @@ export default function AdminDashboardShell({
               Lihat Website
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Keluar Sesi"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-600 hover:text-white"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Keluar</span>
+            </button>
           </div>
         </header>
 

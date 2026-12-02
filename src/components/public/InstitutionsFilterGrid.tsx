@@ -62,7 +62,7 @@ export default function InstitutionsFilterGrid({
           Belum ada lembaga pendidikan pada kategori ini.
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((item) => (
             <Link
               key={item.id}
