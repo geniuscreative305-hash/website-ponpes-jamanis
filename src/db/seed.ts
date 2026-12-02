@@ -1,6 +1,4 @@
-import * as dotenv from "dotenv";
-dotenv.config({ path: ".env.local" });
-dotenv.config();
+import "./load-env";
 
 import bcrypt from "bcryptjs";
 import { count } from "drizzle-orm";

@@ -97,9 +97,19 @@ export default function AdminDashboardShell({
       setLoadingTab(true);
       try {
         const res = await fetch(endpoint);
-        const json = await res.json();
-        if (!res.ok || !json.ok) {
-          notify(json.error || `Gagal memuat data ${key}.`, "error");
+        const rawText = await res.text();
+        let json: { ok?: boolean; data?: unknown; error?: string } | null = null;
+        try {
+          json = rawText ? JSON.parse(rawText) : null;
+        } catch {
+          json = null;
+        }
+
+        if (!res.ok || !json || !json.ok) {
+          notify(
+            json?.error || `Gagal memuat data ${key} (HTTP ${res.status}).`,
+            "error"
+          );
           return null;
         }
         cacheRef.current[key] = json.data;

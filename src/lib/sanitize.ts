@@ -1,9 +1,9 @@
-import DOMPurify from "isomorphic-dompurify";
+import sanitizeHtml from "sanitize-html";
 
 export function sanitizeHtmlContent(dirtyHtml: string): string {
   if (!dirtyHtml) return "";
-  return DOMPurify.sanitize(dirtyHtml, {
-    ALLOWED_TAGS: [
+  return sanitizeHtml(dirtyHtml, {
+    allowedTags: [
       "p",
       "br",
       "strong",
@@ -31,20 +31,16 @@ export function sanitizeHtmlContent(dirtyHtml: string): string {
       "span",
       "div",
     ],
-    ALLOWED_ATTR: [
-      "href",
-      "target",
-      "rel",
-      "src",
-      "alt",
-      "title",
-      "class",
-      "width",
-      "height",
-    ],
-    FORBID_TAGS: ["script", "style", "iframe", "object", "embed", "form", "input"],
-    FORBID_ATTR: ["onerror", "onload", "onclick", "onmouseover", "onfocus"],
-    ALLOW_DATA_ATTR: false,
+    allowedAttributes: {
+      a: ["href", "target", "rel", "title", "class"],
+      img: ["src", "alt", "title", "class", "width", "height"],
+      "*": ["class"],
+    },
+    allowedSchemes: ["http", "https", "mailto"],
+    allowedSchemesByTag: {
+      img: ["http", "https"],
+    },
+    disallowedTagsMode: "discard",
   });
 }
 
