@@ -14,6 +14,7 @@ import {
   siteSettings,
   SocialLinks,
   StatItem,
+  HeroSlideItem,
 } from "@/db/schema";
 import { CACHE_TAGS } from "./cache";
 
@@ -41,7 +42,29 @@ export interface SiteSettingsDTO {
   sambutanPhotoUrl: string | null;
   videoProfilUrl: string | null;
   statsJson: StatItem[];
+  heroSlidesJson: HeroSlideItem[];
 }
+
+export const DEFAULT_HERO_SLIDES: HeroSlideItem[] = [
+  {
+    imageUrl: "/images/seed/hero-ponpes.svg",
+    title: "Menjaga Tradisi Kitab Salaf, Membangun Generasi Berilmu & Berakhlak",
+    subtitle:
+      "Portal Resmi Pondok Pesantren Riyadlushorfi Wal Mantiq Babakan Jamanis Parigi. Pusat Tafaqquh Fiddin, Ilmu Shorof, Mantiq, dan Pendidikan Formal RA hingga Perguruan Tinggi.",
+  },
+  {
+    imageUrl: "/images/seed/hero-ponpes-2.svg",
+    title: "Sinergi Kurikulum Madrasah Formal & Pengajian Kitab Kuning",
+    subtitle:
+      "Membina santri unggul dalam ilmu alat Shorof dan Mantiq serta berprestasi di jenjang RA, MI, MTs/SMP, MA, hingga Perguruan Tinggi.",
+  },
+  {
+    imageUrl: "/images/seed/hero-ponpes-3.svg",
+    title: "Penerimaan Santri Baru (PSB) Tahun Ajaran 2026/2027",
+    subtitle:
+      "Mari bergabung bersama keluarga besar Pondok Pesantren Riyadlushorfi Wal Mantiq di lingkungan asri Babakan Jamanis Parigi.",
+  },
+];
 
 export const DEFAULT_SITE_SETTINGS: SiteSettingsDTO = {
   id: 1,
@@ -79,6 +102,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsDTO = {
     { value: "7", label: "Lembaga & Takhassus" },
     { value: "35+", label: "Tahun Pengabdian" },
   ],
+  heroSlidesJson: DEFAULT_HERO_SLIDES,
 };
 
 export interface MenuTreeItem {
@@ -104,6 +128,10 @@ export const getPublicSiteSettings = unstable_cache(
           Array.isArray(row.statsJson) && row.statsJson.length > 0
             ? row.statsJson
             : DEFAULT_SITE_SETTINGS.statsJson,
+        heroSlidesJson:
+          Array.isArray(row.heroSlidesJson) && row.heroSlidesJson.length > 0
+            ? row.heroSlidesJson
+            : DEFAULT_HERO_SLIDES,
       };
     } catch {
       return DEFAULT_SITE_SETTINGS;

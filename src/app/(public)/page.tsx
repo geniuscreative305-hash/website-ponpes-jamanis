@@ -4,7 +4,6 @@ import {
   ArrowUpRight,
   BookOpenCheck,
   Clock,
-  Compass,
   GraduationCap,
   HeartHandshake,
   MapPin,
@@ -21,8 +20,10 @@ import {
 } from "@/lib/data";
 import { formatEventBadge, formatIndonesianDate } from "@/lib/format";
 import { getParigiPrayerTimes } from "@/lib/prayer-times";
+import HeroSlider from "@/components/public/HeroSlider";
 import InstitutionsFilterGrid from "@/components/public/InstitutionsFilterGrid";
 import GalleryLightboxSection from "@/components/public/GalleryLightboxSection";
+import PrayerTimesWidget from "@/components/public/PrayerTimesWidget";
 import JsonLd from "@/components/public/JsonLd";
 
 export const revalidate = 3600;
@@ -32,31 +33,31 @@ const PILLARS = [
     title: "Kajian Shorof & Mantiq",
     desc: "Penguatan ilmu alat bahasa Arab dan logika berpikir jernih sebagai ciri khas keilmuan pesantren.",
     icon: ScrollText,
-    ringBg: "bg-amber-50 text-[#B45309] border-amber-200",
+    circleClass: "bg-[#F59E0B] text-white ring-4 ring-amber-100",
   },
   {
     title: "Pendidikan Formal Terpadu",
     desc: "Jenjang berkesinambungan mulai RA, MI, MTs/SMP, MA, hingga Perguruan Tinggi terakreditasi.",
     icon: GraduationCap,
-    ringBg: "bg-emerald-50 text-[#064E3B] border-emerald-200",
+    circleClass: "bg-[#064E3B] text-white ring-4 ring-emerald-100",
   },
   {
     title: "Sanad Kitab Salaf",
     desc: "Metode sorogan, bandongan, dan bahtsul masail yang menjaga tradisi keilmuan ulama nusantara.",
     icon: BookOpenCheck,
-    ringBg: "bg-teal-50 text-[#047857] border-teal-200",
+    circleClass: "bg-[#047857] text-white ring-4 ring-emerald-100",
   },
   {
     title: "Tahfidz & Adab Qurani",
     desc: "Pembinaan hafalan Al-Qur'an bersanad disertai pengamalan akhlakul karimah dalam keseharian.",
     icon: Sparkles,
-    ringBg: "bg-amber-50 text-[#D97706] border-amber-200",
+    circleClass: "bg-[#B45309] text-white ring-4 ring-amber-100",
   },
   {
     title: "Kemandirian & Khidmat",
     desc: "Membentuk pribadi santri yang berjiwa kepemimpinan, mandiri, serta siap mengabdi di masyarakat.",
     icon: HeartHandshake,
-    ringBg: "bg-emerald-50 text-[#047857] border-emerald-200",
+    circleClass: "bg-[#065F46] text-amber-200 ring-4 ring-emerald-100",
   },
 ];
 
@@ -102,54 +103,30 @@ export default async function HomePage() {
     <>
       <JsonLd data={orgJsonLd} />
 
-      {/* 1. HERO BANNER DINAMIS */}
-      <section className="relative overflow-hidden bg-[#064E3B] text-white">
-        <div className="absolute inset-0">
-          <img
-            src="/images/seed/hero-ponpes.svg"
-            alt={settings.siteName}
-            className="h-full w-full object-cover opacity-55"
-          />
-          <div className="absolute inset-0 bg-linear-to-r from-[#042f24]/95 via-[#064E3B]/85 to-[#064E3B]/45" />
-        </div>
-
-        <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28 lg:px-8 lg:py-32">
-          <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-emerald-950/60 px-3.5 py-1 text-xs font-bold uppercase tracking-[0.18em] text-amber-300">
-              <Compass className="h-3.5 w-3.5" />
-              {settings.tagline}
-            </span>
-
-            <h1 className="mt-5 font-serif text-3xl font-bold leading-tight tracking-tight text-white sm:text-5xl lg:text-[52px]">
-              Menjaga Tradisi Kitab Salaf, Membangun Generasi Berilmu &amp; Berakhlak
-            </h1>
-
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-emerald-100/90 sm:text-lg">
-              {settings.metaDescription}
-            </p>
-
-            <div className="mt-8 flex flex-wrap items-center gap-3.5">
-              <Link
-                href="/info-psb"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#D97706] px-6 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-[#B45309] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#064E3B]"
-              >
-                Info Pendaftaran Santri Baru
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <a
-                href="#lembaga"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-xs transition hover:bg-white/20"
-              >
-                Jelajahi Jenjang Pendidikan
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* 1. HERO BANNER DINAMIS (3 SLIDE CAROUSEL) */}
+      <HeroSlider
+        slides={settings.heroSlidesJson}
+        siteName={settings.siteName}
+        tagline={settings.tagline}
+        fallbackSubtitle={settings.metaDescription}
+      />
 
       {/* 2. 5 PILAR KEUNGGULAN PESANTREN */}
-      <section className="border-b border-slate-100 bg-white py-14 sm:py-16">
+      <section className="border-b border-slate-100 bg-white py-14 sm:py-18">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto mb-12 max-w-2xl text-center">
+            <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#B45309]">
+              Pilar Pendidikan &amp; Keilmuan
+            </span>
+            <h2 className="mt-2 font-serif text-3xl font-bold text-[#064E3B] sm:text-4xl">
+              Lima Pilar Utama Pesantren
+            </h2>
+            <div className="mx-auto mt-3 h-1 w-16 rounded-full bg-[#D97706]" />
+            <p className="mt-3 text-sm leading-relaxed text-slate-600">
+              Landasan pembinaan santri dalam memadukan kedalaman tradisi kitab kuning dan kompetensi pendidikan formal.
+            </p>
+          </div>
+
           <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-5">
             {PILLARS.map((pillar, idx) => {
               const Icon = pillar.icon;
@@ -159,14 +136,14 @@ export default async function HomePage() {
                   className="group flex flex-col items-center text-center transition"
                 >
                   <div
-                    className={`flex h-16 w-16 items-center justify-center rounded-full border-2 shadow-xs transition duration-200 group-hover:-translate-y-1 group-hover:shadow-md ${pillar.ringBg}`}
+                    className={`flex h-20 w-20 items-center justify-center rounded-full shadow-md transition duration-200 group-hover:-translate-y-1 group-hover:shadow-lg ${pillar.circleClass}`}
                   >
-                    <Icon className="h-7 w-7 stroke-[1.75]" />
+                    <Icon className="h-9 w-9 stroke-[1.9]" />
                   </div>
-                  <h2 className="mt-4 font-serif text-base font-bold text-[#064E3B]">
+                  <h3 className="mt-5 font-serif text-base font-bold text-[#064E3B]">
                     {pillar.title}
-                  </h2>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                  </h3>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-600">
                     {pillar.desc}
                   </p>
                 </div>
@@ -396,44 +373,13 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 7. WIDGET JADWAL SHOLAT PARIGI/PANGANDARAN & PENGAJIAN RUTIN */}
+      {/* 7. WIDGET JADWAL SHOLAT REAL-TIME PANGANDARAN 46393 & PENGAJIAN RUTIN */}
       <section className="border-y border-emerald-900/10 bg-white py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-            {/* Jadwal Sholat Wilayah Parigi / Pangandaran */}
-            <div className="rounded-2xl border border-emerald-900/15 bg-[#064E3B] p-6 text-white shadow-sm lg:col-span-5">
-              <span className="inline-block rounded-full bg-[#B45309] px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">
-                Waktu Sholat Harian
-              </span>
-              <h2 className="mt-3 font-serif text-2xl font-bold">
-                Jadwal Sholat Wilayah Parigi
-              </h2>
-              <p className="mt-1 text-xs text-emerald-100/85">
-                {prayerTimes.dateLabel} • {prayerTimes.locationLabel}
-              </p>
-
-              <div className="mt-6 grid grid-cols-3 gap-3">
-                {[
-                  { label: "Imsyak", time: prayerTimes.imsyak },
-                  { label: "Subuh", time: prayerTimes.subuh },
-                  { label: "Dzuhur", time: prayerTimes.dzuhur },
-                  { label: "Ashar", time: prayerTimes.ashar },
-                  { label: "Maghrib", time: prayerTimes.maghrib },
-                  { label: "Isya", time: prayerTimes.isya },
-                ].map((slot) => (
-                  <div
-                    key={slot.label}
-                    className="rounded-xl border border-emerald-700/80 bg-emerald-950/50 p-3 text-center"
-                  >
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-300">
-                      {slot.label}
-                    </p>
-                    <p className="mt-1 font-serif text-xl font-bold text-white">
-                      {slot.time}
-                    </p>
-                  </div>
-                ))}
-              </div>
+            {/* Jadwal Sholat Real-Time Kab. Pangandaran 46393 */}
+            <div className="lg:col-span-5">
+              <PrayerTimesWidget initialData={prayerTimes} variant="compact" />
             </div>
 
             {/* Jadwal Pengajian Rutin Pesantren */}

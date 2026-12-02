@@ -62,8 +62,14 @@ async function safeMigrateSchema() {
       sambutan_photo_url TEXT DEFAULT '/images/seed/pengasuh.svg',
       video_profil_url TEXT DEFAULT '',
       stats_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+      hero_slides_json JSONB NOT NULL DEFAULT '[]'::jsonb,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+  `;
+
+  await neonSql`
+    ALTER TABLE site_settings
+    ADD COLUMN IF NOT EXISTS hero_slides_json JSONB NOT NULL DEFAULT '[]'::jsonb;
   `;
 
   await neonSql`

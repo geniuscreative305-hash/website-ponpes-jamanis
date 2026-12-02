@@ -21,6 +21,12 @@ export interface SocialLinks {
   tiktok?: string;
 }
 
+export interface HeroSlideItem {
+  imageUrl: string;
+  title?: string;
+  subtitle?: string;
+}
+
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
@@ -76,6 +82,29 @@ export const siteSettings = pgTable("site_settings", {
       { value: "48+", label: "Dewan Asatidz" },
       { value: "6", label: "Jenjang Pendidikan" },
       { value: "35+", label: "Tahun Pengabdian" },
+    ]),
+  heroSlidesJson: jsonb("hero_slides_json")
+    .$type<HeroSlideItem[]>()
+    .notNull()
+    .default([
+      {
+        imageUrl: "/images/seed/hero-ponpes.svg",
+        title: "Menjaga Tradisi Kitab Salaf, Membangun Generasi Berilmu & Berakhlak",
+        subtitle:
+          "Pusat Tafaqquh Fiddin, Ilmu Shorof & Mantiq, serta Pendidikan Formal Terpadu di Babakan Jamanis Parigi.",
+      },
+      {
+        imageUrl: "/images/seed/hero-ponpes-2.svg",
+        title: "Pendidikan Berjenjang dari RA hingga Perguruan Tinggi",
+        subtitle:
+          "Sinergi kurikulum nasional dan pengajian kitab kuning bersanad dalam lingkungan asrama yang aman dan kondusif.",
+      },
+      {
+        imageUrl: "/images/seed/hero-ponpes-3.svg",
+        title: "Penerimaan Santri Baru (PSB) Tahun Ajaran 2026/2027",
+        subtitle:
+          "Mari bergabung bersama keluarga besar Pondok Pesantren Riyadlushorfi Wal Mantiq Babakan Jamanis Parigi.",
+      },
     ]),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

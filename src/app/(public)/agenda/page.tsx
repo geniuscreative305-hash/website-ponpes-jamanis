@@ -3,6 +3,7 @@ import { Clock, MapPin } from "lucide-react";
 import { getPublicRoutineSchedules, getPublicUpcomingEvents } from "@/lib/data";
 import { formatEventBadge } from "@/lib/format";
 import { getParigiPrayerTimes } from "@/lib/prayer-times";
+import PrayerTimesWidget from "@/components/public/PrayerTimesWidget";
 import JsonLd from "@/components/public/JsonLd";
 
 export const revalidate = 3600;
@@ -50,39 +51,9 @@ export default async function AgendaPage() {
 
       <div className="bg-[#F6F8F7] py-12 sm:py-16">
         <div className="mx-auto max-w-7xl space-y-14 px-4 sm:px-6 lg:px-8">
-          {/* Jadwal Sholat Wilayah Parigi */}
-          <section className="rounded-2xl border border-emerald-900/15 bg-[#064E3B] p-6 text-white shadow-sm sm:p-8">
-            <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-widest text-amber-300">
-                  Waktu Sholat Hari Ini
-                </span>
-                <h2 className="mt-1 font-serif text-2xl font-bold">
-                  {prayerTimes.locationLabel}
-                </h2>
-              </div>
-              <p className="text-xs text-emerald-100">{prayerTimes.dateLabel}</p>
-            </div>
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              {[
-                { label: "Imsyak", time: prayerTimes.imsyak },
-                { label: "Subuh", time: prayerTimes.subuh },
-                { label: "Dzuhur", time: prayerTimes.dzuhur },
-                { label: "Ashar", time: prayerTimes.ashar },
-                { label: "Maghrib", time: prayerTimes.maghrib },
-                { label: "Isya", time: prayerTimes.isya },
-              ].map((s) => (
-                <div
-                  key={s.label}
-                  className="rounded-xl border border-emerald-700/80 bg-emerald-950/50 p-3.5 text-center"
-                >
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                    {s.label}
-                  </p>
-                  <p className="mt-1 font-serif text-2xl font-bold">{s.time}</p>
-                </div>
-              ))}
-            </div>
+          {/* Jadwal Sholat Real-Time Kab. Pangandaran 46393 */}
+          <section>
+            <PrayerTimesWidget initialData={prayerTimes} variant="wide" />
           </section>
 
           {/* Agenda Mendatang */}

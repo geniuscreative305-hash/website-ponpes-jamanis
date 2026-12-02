@@ -9,6 +9,33 @@ interface StatItem {
   label: string;
 }
 
+interface HeroSlideItem {
+  imageUrl: string;
+  title?: string;
+  subtitle?: string;
+}
+
+const DEFAULT_SLIDES: HeroSlideItem[] = [
+  {
+    imageUrl: "/images/seed/hero-ponpes.svg",
+    title: "Menjaga Tradisi Kitab Salaf, Membangun Generasi Berilmu & Berakhlak",
+    subtitle:
+      "Portal Resmi Pondok Pesantren Riyadlushorfi Wal Mantiq Babakan Jamanis Parigi.",
+  },
+  {
+    imageUrl: "/images/seed/hero-ponpes-2.svg",
+    title: "Sinergi Kurikulum Madrasah Formal & Pengajian Kitab Kuning",
+    subtitle:
+      "Membina santri unggul dalam ilmu alat Shorof dan Mantiq serta berprestasi di jenjang RA hingga Perguruan Tinggi.",
+  },
+  {
+    imageUrl: "/images/seed/hero-ponpes-3.svg",
+    title: "Penerimaan Santri Baru (PSB) Tahun Ajaran 2026/2027",
+    subtitle:
+      "Mari bergabung bersama keluarga besar Pondok Pesantren Riyadlushorfi Wal Mantiq Babakan Jamanis Parigi.",
+  },
+];
+
 export interface SiteSettingsRecord {
   siteName: string;
   tagline: string;
@@ -32,6 +59,7 @@ export interface SiteSettingsRecord {
   sambutanPhotoUrl: string | null;
   videoProfilUrl: string | null;
   statsJson: StatItem[];
+  heroSlidesJson?: HeroSlideItem[];
 }
 
 export interface NavMenuRecord {
@@ -83,8 +111,13 @@ export function SiteSettingsManager({
         { value: "7", label: "Lembaga & Takhassus" },
         { value: "35+", label: "Tahun Pengabdian" },
       ],
+      heroSlidesJson: DEFAULT_SLIDES,
     }
   );
+  const slidesList =
+    form.heroSlidesJson && form.heroSlidesJson.length > 0
+      ? form.heroSlidesJson
+      : DEFAULT_SLIDES;
   const [saving, setSaving] = useState(false);
 
   const handleSave = async (e: React.FormEvent) => {
@@ -248,6 +281,71 @@ export function SiteSettingsManager({
               className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-[#047857] focus:outline-none"
             />
           </div>
+        </div>
+      </div>
+
+      {/* Slide Hero Banner (3 Gambar) */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs">
+        <h2 className="font-serif text-lg font-bold text-[#064E3B]">
+          Slider Gambar Hero Beranda (3 Slide)
+        </h2>
+        <p className="mt-1 text-xs text-slate-500">
+          Gambar hero akan bergeser otomatis saat tidak di-hover dan dapat digeser manual oleh pengunjung.
+        </p>
+        <div className="mt-4 space-y-4">
+          {slidesList.slice(0, 3).map((slide, idx) => (
+            <div
+              key={idx}
+              className="space-y-3 rounded-xl border border-slate-200 bg-[#F6F8F7] p-4"
+            >
+              <p className="text-xs font-bold uppercase tracking-wider text-[#064E3B]">
+                Slide Hero #{idx + 1}
+              </p>
+              <ImageUploadField
+                label={`Gambar Slide #${idx + 1}`}
+                value={slide.imageUrl || ""}
+                onChange={(url) => {
+                  const next = [...slidesList];
+                  next[idx] = { ...next[idx], imageUrl: url };
+                  setForm({ ...form, heroSlidesJson: next });
+                }}
+                folder="hero"
+                onNotify={onNotify}
+              />
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-slate-600">
+                    Judul Slide #{idx + 1}
+                  </label>
+                  <input
+                    type="text"
+                    value={slide.title || ""}
+                    onChange={(e) => {
+                      const next = [...slidesList];
+                      next[idx] = { ...next[idx], title: e.target.value };
+                      setForm({ ...form, heroSlidesJson: next });
+                    }}
+                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-slate-600">
+                    Subjudul Slide #{idx + 1}
+                  </label>
+                  <input
+                    type="text"
+                    value={slide.subtitle || ""}
+                    onChange={(e) => {
+                      const next = [...slidesList];
+                      next[idx] = { ...next[idx], subtitle: e.target.value };
+                      setForm({ ...form, heroSlidesJson: next });
+                    }}
+                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 

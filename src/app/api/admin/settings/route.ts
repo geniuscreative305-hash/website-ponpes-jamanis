@@ -63,6 +63,15 @@ export async function PUT(request: Request) {
           label: sanitizePlainText(String(item.label || ""), 80),
         }))
       : existing?.statsJson || [],
+    heroSlidesJson: Array.isArray(body.heroSlidesJson)
+      ? body.heroSlidesJson
+          .slice(0, 5)
+          .map((item: { imageUrl?: string; title?: string; subtitle?: string }) => ({
+            imageUrl: String(item.imageUrl || "/images/seed/hero-ponpes.svg").trim(),
+            title: sanitizePlainText(String(item.title || ""), 180),
+            subtitle: sanitizePlainText(String(item.subtitle || ""), 320),
+          }))
+      : existing?.heroSlidesJson || [],
     updatedAt: new Date(),
   };
 
@@ -78,6 +87,12 @@ export async function PUT(request: Request) {
     }
     if (existing.sambutanPhotoUrl && existing.sambutanPhotoUrl !== nextPayload.sambutanPhotoUrl) {
       await deleteBlobIfManaged(existing.sambutanPhotoUrl);
+    }
+    const nextSlideUrls = new Set(nextPayload.heroSlidesJson.map((s) => s.imageUrl));
+    for (const oldSlide of existing.heroSlidesJson || []) {
+      if (oldSlide.imageUrl && !nextSlideUrls.has(oldSlide.imageUrl)) {
+        await deleteBlobIfManaged(oldSlide.imageUrl);
+      }
     }
 
     const [updated] = await db
