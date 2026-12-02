@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" fill="none">
+    <rect width="800" height="520" fill="#064E3B"/>
+    <rect x="24" y="24" width="752" height="472" rx="18" fill="#047857" fill-opacity="0.45" stroke="#D97706" stroke-opacity="0.45" stroke-width="2"/>
+    <circle cx="660" cy="120" r="95" fill="#D97706" fill-opacity="0.16"/>
+    <path d="M400 130C335 130 285 180 285 245V380H515V245C515 180 465 130 400 130Z" fill="#022c22" fill-opacity="0.55" stroke="#FBBF24" stroke-opacity="0.4" stroke-width="2"/>
+    <text x="56" y="415" fill="#FDE68A" font-family="Georgia, serif" font-size="28" font-weight="bold">Dewan Ustadzah</text>
+    <text x="56" y="452" fill="#D1FAE5" font-family="sans-serif" font-size="18">Pembina Santriwati Babakan Jamanis</text>
+  </svg>
