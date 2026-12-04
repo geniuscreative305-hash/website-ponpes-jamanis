@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Plus, Save, Trash2, Edit3 } from "lucide-react";
+import { Plus, Save, Trash2, Edit3, ChevronDown, ArrowUp, ArrowDown, Globe } from "lucide-react";
 import ImageUploadField from "./ImageUploadField";
 
 interface StatItem {
@@ -233,6 +233,49 @@ export function SiteSettingsManager({
             isFavicon
             onNotify={onNotify}
           />
+        </div>
+
+        {/* Live Preview Logo & Favicon Tab Browser */}
+        <div className="mt-5 grid grid-cols-1 gap-4 rounded-xl border border-emerald-900/10 bg-[#F6F8F7] p-4 md:grid-cols-2">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              Live Preview Header Pondok
+            </p>
+            <div className="mt-2 flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#064E3B] p-1">
+                <img
+                  src={form.logoUrl || "/images/seed/logo-ponpes.svg"}
+                  alt="Preview Logo"
+                  className="h-full w-full object-contain"
+                />
+              </div>
+              <div className="min-w-0 leading-tight">
+                <p className="truncate font-serif text-xs font-bold text-[#064E3B]">
+                  {form.siteName.toUpperCase()}
+                </p>
+                <p className="truncate text-[10px] font-semibold uppercase tracking-widest text-[#B45309]">
+                  {form.tagline}
+                </p>
+              </div>
+            </div>
+          </div>
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              Live Preview Tab Browser &amp; Favicon
+            </p>
+            <div className="mt-2 rounded-xl border border-slate-200 bg-slate-100 p-2">
+              <div className="inline-flex max-w-full items-center gap-2 rounded-t-lg border border-b-0 border-slate-200 bg-white px-3 py-1.5 shadow-2xs">
+                <img
+                  src={form.faviconUrl || "/images/seed/favicon.svg"}
+                  alt="Preview Favicon"
+                  className="h-4 w-4 shrink-0 object-contain"
+                />
+                <span className="truncate text-xs font-medium text-slate-700">
+                  {form.tabTitle || form.siteName}
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -497,15 +540,26 @@ export function SiteSettingsManager({
 
 export function MenusManager({
   items,
+  pagesList = [],
+  institutionsList = [],
   onMutated,
   onNotify,
   onConfirmDelete,
 }: {
   items: NavMenuRecord[];
+  pagesList?: Array<{ id: number; title: string; slugUrl: string }>;
+  institutionsList?: Array<{ id: number; name: string; slugUrl: string }>;
   onMutated: () => void;
   onNotify: (msg: string, type?: "success" | "error") => void;
   onConfirmDelete: (label: string, action: () => Promise<void>) => void;
 }) {
+  const [openAccordion, setOpenAccordion] = useState<
+    "pages" | "institutions" | "categories" | "custom"
+  >("pages");
+  const [selectedSources, setSelectedSources] = useState<Record<string, boolean>>({});
+  const [targetParentId, setTargetParentId] = useState<string>("");
+
+  // Custom Link / Edit Form state
   const [editingId, setEditingId] = useState<number | null>(null);
   const [label, setLabel] = useState("");
   const [urlType, setUrlType] = useState<"internal" | "external">("internal");
@@ -536,6 +590,42 @@ export function MenusManager({
     setSortOrder(m.sortOrder);
     setOpenNewTab(m.openNewTab);
     setIsVisible(m.isVisible);
+  };
+
+  const addSelectedItemsToMenu = async (
+    entries: Array<{ key: string; label: string; slugOrUrl: string }>
+  ) => {
+    const picked = entries.filter((e) => selectedSources[e.key]);
+    if (picked.length === 0) {
+      onNotify("Centang minimal 1 item untuk ditambahkan ke menu.", "error");
+      return;
+    }
+    setSaving(true);
+    try {
+      let baseOrder = items.length + 1;
+      for (const entry of picked) {
+        await fetch("/api/admin/menus", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            label: entry.label,
+            urlType: "internal",
+            slugOrUrl: entry.slugOrUrl,
+            parentId: targetParentId ? Number(targetParentId) : null,
+            sortOrder: baseOrder++,
+            openNewTab: false,
+            isVisible: true,
+          }),
+        });
+      }
+      setSelectedSources({});
+      onMutated();
+      onNotify(`${picked.length} item berhasil ditambahkan ke struktur menu!`, "success");
+    } catch {
+      onNotify("Gagal menambahkan item menu.", "error");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -572,84 +662,285 @@ export function MenusManager({
     }
   };
 
+  const quickAdjustOrder = async (m: NavMenuRecord, delta: number) => {
+    await fetch("/api/admin/menus", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...m,
+        sortOrder: Math.max(0, m.sortOrder + delta),
+      }),
+    });
+    onMutated();
+  };
+
   const parentMenus = items.filter((m) => !m.parentId);
+  const categoryItems = [
+    { key: "cat_home", label: "Beranda", slugOrUrl: "/" },
+    { key: "cat_berita", label: "Berita & Artikel", slugOrUrl: "/berita" },
+    { key: "cat_berita_pengumuman", label: "Kategori: Pengumuman", slugOrUrl: "/berita?kategori=Pengumuman" },
+    { key: "cat_berita_prestasi", label: "Kategori: Prestasi", slugOrUrl: "/berita?kategori=Prestasi" },
+    { key: "cat_berita_kajian", label: "Kategori: Kajian", slugOrUrl: "/berita?kategori=Kajian" },
+    { key: "cat_agenda", label: "Agenda & Pengajian", slugOrUrl: "/agenda" },
+    { key: "cat_asatidz", label: "Dewan Pengasuh & Asatidz", slugOrUrl: "/asatidz" },
+    { key: "cat_psb", label: "Info PSB", slugOrUrl: "/info-psb" },
+    { key: "cat_unduhan", label: "Pusat Unduhan PDF", slugOrUrl: "/unduhan" },
+  ];
+
+  const pageEntries = pagesList.map((p) => ({
+    key: `page_${p.id}`,
+    label: p.title,
+    slugOrUrl: p.slugUrl.startsWith("/") ? p.slugUrl : `/${p.slugUrl}`,
+  }));
+
+  const instEntries = institutionsList.map((i) => ({
+    key: `inst_${i.id}`,
+    label: i.name,
+    slugOrUrl: `/pendidikan/${i.slugUrl}`,
+  }));
+
+  // Susun hierarki induk -> anak agar rapi di panel kanan
+  const orderedTree: Array<NavMenuRecord & { isChild: boolean }> = [];
+  for (const root of parentMenus) {
+    orderedTree.push({ ...root, isChild: false });
+    const kids = items.filter((c) => c.parentId === root.id);
+    for (const k of kids) {
+      orderedTree.push({ ...k, isChild: true });
+    }
+  }
+  const orphans = items.filter(
+    (m) => m.parentId && !parentMenus.some((p) => p.id === m.parentId)
+  );
+  for (const o of orphans) orderedTree.push({ ...o, isChild: true });
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-      {/* Form Tambah / Edit Menu */}
-      <form
-        onSubmit={handleSubmit}
-        className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs lg:col-span-5"
-      >
-        <h2 className="font-serif text-lg font-bold text-[#064E3B]">
-          {editingId ? "Edit Item Menu" : "Tambah Item Menu Baru"}
-        </h2>
+      {/* PANEL KIRI: Sumber Item Menu (Ala Appearance > Menus WordPress) */}
+      <div className="space-y-3 lg:col-span-5">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <h2 className="font-serif text-base font-bold text-[#064E3B]">
+            Tambah Item Menu
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Pilih sumber halaman/kategori atau masukkan tautan kustom.
+          </p>
 
-        <div>
-          <label className="block text-xs font-bold uppercase text-slate-600">
-            Label Menu
-          </label>
+          <div className="mt-3">
+            <label className="block text-[11px] font-bold uppercase text-slate-600">
+              Masukkan Sebagai:
+            </label>
+            <select
+              value={targetParentId}
+              onChange={(e) => setTargetParentId(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+            >
+              <option value="">-- Menu Utama (Top Level) --</option>
+              {parentMenus.map((p) => (
+                <option key={p.id} value={p.id}>
+                  Sub-menu di bawah: {p.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Accordion 1: Halaman Dinamis */}
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
+          <button
+            type="button"
+            onClick={() => setOpenAccordion(openAccordion === "pages" ? "custom" : "pages")}
+            className="flex w-full items-center justify-between bg-[#F6F8F7] px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-[#064E3B]"
+          >
+            <span>Halaman Dinamis ({pageEntries.length})</span>
+            <ChevronDown className="h-4 w-4" />
+          </button>
+          {openAccordion === "pages" && (
+            <div className="space-y-2 p-4">
+              {pageEntries.length === 0 ? (
+                <p className="text-xs text-slate-400">Belum ada halaman dinamis.</p>
+              ) : (
+                <div className="max-h-48 space-y-1.5 overflow-y-auto">
+                  {pageEntries.map((entry) => (
+                    <label
+                      key={entry.key}
+                      className="flex cursor-pointer items-center gap-2 rounded-lg p-1.5 text-xs hover:bg-[#F6F8F7]"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={Boolean(selectedSources[entry.key])}
+                        onChange={(e) =>
+                          setSelectedSources({
+                            ...selectedSources,
+                            [entry.key]: e.target.checked,
+                          })
+                        }
+                        className="accent-[#047857]"
+                      />
+                      <span className="truncate font-medium text-slate-700">{entry.label}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void addSelectedItemsToMenu(pageEntries)}
+                className="w-full rounded-xl bg-[#047857] py-2 text-xs font-bold text-white hover:bg-[#064E3B] disabled:opacity-50"
+              >
+                Tambahkan ke Menu
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Accordion 2: Lembaga Pendidikan */}
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
+          <button
+            type="button"
+            onClick={() =>
+              setOpenAccordion(openAccordion === "institutions" ? "custom" : "institutions")
+            }
+            className="flex w-full items-center justify-between bg-[#F6F8F7] px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-[#064E3B]"
+          >
+            <span>Lembaga Pendidikan ({instEntries.length})</span>
+            <ChevronDown className="h-4 w-4" />
+          </button>
+          {openAccordion === "institutions" && (
+            <div className="space-y-2 p-4">
+              <div className="max-h-48 space-y-1.5 overflow-y-auto">
+                {instEntries.map((entry) => (
+                  <label
+                    key={entry.key}
+                    className="flex cursor-pointer items-center gap-2 rounded-lg p-1.5 text-xs hover:bg-[#F6F8F7]"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={Boolean(selectedSources[entry.key])}
+                      onChange={(e) =>
+                        setSelectedSources({
+                          ...selectedSources,
+                          [entry.key]: e.target.checked,
+                        })
+                      }
+                      className="accent-[#047857]"
+                    />
+                    <span className="truncate font-medium text-slate-700">{entry.label}</span>
+                  </label>
+                ))}
+              </div>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void addSelectedItemsToMenu(instEntries)}
+                className="w-full rounded-xl bg-[#047857] py-2 text-xs font-bold text-white hover:bg-[#064E3B] disabled:opacity-50"
+              >
+                Tambahkan ke Menu
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Accordion 3: Kategori Berita & Modul Bawaan */}
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
+          <button
+            type="button"
+            onClick={() =>
+              setOpenAccordion(openAccordion === "categories" ? "custom" : "categories")
+            }
+            className="flex w-full items-center justify-between bg-[#F6F8F7] px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-[#064E3B]"
+          >
+            <span>Kategori Berita &amp; Rute Portal</span>
+            <ChevronDown className="h-4 w-4" />
+          </button>
+          {openAccordion === "categories" && (
+            <div className="space-y-2 p-4">
+              <div className="max-h-48 space-y-1.5 overflow-y-auto">
+                {categoryItems.map((entry) => (
+                  <label
+                    key={entry.key}
+                    className="flex cursor-pointer items-center gap-2 rounded-lg p-1.5 text-xs hover:bg-[#F6F8F7]"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={Boolean(selectedSources[entry.key])}
+                      onChange={(e) =>
+                        setSelectedSources({
+                          ...selectedSources,
+                          [entry.key]: e.target.checked,
+                        })
+                      }
+                      className="accent-[#047857]"
+                    />
+                    <span className="truncate font-medium text-slate-700">{entry.label}</span>
+                  </label>
+                ))}
+              </div>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void addSelectedItemsToMenu(categoryItems)}
+                className="w-full rounded-xl bg-[#047857] py-2 text-xs font-bold text-white hover:bg-[#064E3B] disabled:opacity-50"
+              >
+                Tambahkan ke Menu
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Accordion 4: Custom Link & Editor Item */}
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs"
+        >
+          <div className="flex items-center gap-2">
+            <Globe className="h-4 w-4 text-[#047857]" />
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#064E3B]">
+              {editingId ? "Edit Item Menu Terpilih" : "Custom Link / Tautan Kustom"}
+            </h3>
+          </div>
+
           <input
             type="text"
             required
             value={label}
             onChange={(e) => setLabel(e.target.value)}
-            placeholder="Mis: Profil / Info PSB"
-            className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+            placeholder="Label Menu (mis: Portal PSB)"
+            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
           />
-        </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-bold uppercase text-slate-600">
-              Tipe Tautan
-            </label>
+          <div className="grid grid-cols-2 gap-2">
             <select
               value={urlType}
               onChange={(e) =>
                 setUrlType(e.target.value === "external" ? "external" : "internal")
               }
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="rounded-lg border border-slate-200 px-2.5 py-2 text-xs"
             >
               <option value="internal">Internal Slug</option>
               <option value="external">URL Eksternal</option>
             </select>
-          </div>
-          <div>
-            <label className="block text-xs font-bold uppercase text-slate-600">
-              Urutan
-            </label>
             <input
               type="number"
               value={sortOrder}
               onChange={(e) => setSortOrder(Number(e.target.value))}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              placeholder="Urutan"
+              className="rounded-lg border border-slate-200 px-2.5 py-2 text-xs"
             />
           </div>
-        </div>
 
-        <div>
-          <label className="block text-xs font-bold uppercase text-slate-600">
-            Slug atau URL Tujuan
-          </label>
           <input
             type="text"
             required
             value={slugOrUrl}
             onChange={(e) => setSlugOrUrl(e.target.value)}
-            placeholder="/profil/sejarah atau https://..."
-            className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+            placeholder="/halaman atau https://..."
+            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
           />
-        </div>
 
-        <div>
-          <label className="block text-xs font-bold uppercase text-slate-600">
-            Menu Induk (Dropdown Parent)
-          </label>
           <select
             value={parentId}
             onChange={(e) => setParentId(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+            className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-xs"
           >
             <option value="">-- Menu Utama (Top Level) --</option>
             {parentMenus
@@ -660,118 +951,149 @@ export function MenusManager({
                 </option>
               ))}
           </select>
-        </div>
 
-        <div className="flex flex-wrap gap-4 pt-1 text-xs font-semibold text-slate-700">
-          <label className="inline-flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={isVisible}
-              onChange={(e) => setIsVisible(e.target.checked)}
-              className="accent-[#047857]"
-            />
-            Tampilkan Menu
-          </label>
-          <label className="inline-flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={openNewTab}
-              onChange={(e) => setOpenNewTab(e.target.checked)}
-              className="accent-[#047857]"
-            />
-            Buka Tab Baru
-          </label>
-        </div>
+          <div className="flex flex-wrap gap-4 text-xs font-semibold text-slate-700">
+            <label className="inline-flex items-center gap-1.5">
+              <input
+                type="checkbox"
+                checked={isVisible}
+                onChange={(e) => setIsVisible(e.target.checked)}
+                className="accent-[#047857]"
+              />
+              Tampilkan
+            </label>
+            <label className="inline-flex items-center gap-1.5">
+              <input
+                type="checkbox"
+                checked={openNewTab}
+                onChange={(e) => setOpenNewTab(e.target.checked)}
+                className="accent-[#047857]"
+              />
+              Buka Tab Baru
+            </label>
+          </div>
 
-        <div className="flex gap-2 pt-2">
-          <button
-            type="submit"
-            disabled={saving}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#047857] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#064E3B] disabled:opacity-60"
-          >
-            <Plus className="h-4 w-4" />
-            {saving ? "Menyimpan..." : editingId ? "Simpan Perubahan" : "Tambah Menu"}
-          </button>
-          {editingId && (
+          <div className="flex gap-2">
             <button
-              type="button"
-              onClick={resetForm}
-              className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600"
+              type="submit"
+              disabled={saving}
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#047857] px-3 py-2 text-xs font-bold text-white hover:bg-[#064E3B] disabled:opacity-60"
             >
-              Batal
+              <Plus className="h-3.5 w-3.5" />
+              {saving ? "Menyimpan..." : editingId ? "Simpan Perubahan" : "Tambahkan ke Menu"}
             </button>
-          )}
-        </div>
-      </form>
+            {editingId && (
+              <button
+                type="button"
+                onClick={resetForm}
+                className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600"
+              >
+                Batal
+              </button>
+            )}
+          </div>
+        </form>
+      </div>
 
-      {/* Pohon Daftar Menu */}
+      {/* PANEL KANAN: Struktur Hierarki Menu Utama & Sub-menu Dropdown */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs lg:col-span-7">
-        <h2 className="font-serif text-lg font-bold text-[#064E3B]">
-          Struktur Pohon Menu Navigasi
-        </h2>
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-left text-xs sm:text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
-                <th className="py-2.5 pr-3">Menu</th>
-                <th className="py-2.5 pr-3">Tujuan</th>
-                <th className="py-2.5 pr-3">Urutan</th>
-                <th className="py-2.5 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {items.map((m) => (
-                <tr key={m.id} className="hover:bg-[#F6F8F7]">
-                  <td className="py-2.5 pr-3 font-medium text-[#064E3B]">
-                    {m.parentId ? (
-                      <span className="ml-4 inline-flex items-center gap-1 text-slate-700">
-                        <span className="text-[#B45309]">&crarr;</span> {m.label}
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div>
+            <h2 className="font-serif text-lg font-bold text-[#064E3B]">
+              Struktur Menu Navigasi (Navbar Publik)
+            </h2>
+            <p className="text-xs text-slate-500">
+              Setiap perubahan otomatis disinkronkan ke header website publik.
+            </p>
+          </div>
+          <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-[#047857]">
+            {items.length} Item
+          </span>
+        </div>
+
+        <div className="mt-4 space-y-2">
+          {orderedTree.length === 0 ? (
+            <p className="py-8 text-center text-sm text-slate-400">
+              Belum ada item menu navigasi. Tambahkan melalui panel di sebelah kiri.
+            </p>
+          ) : (
+            orderedTree.map((m) => (
+              <div
+                key={m.id}
+                className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 transition hover:border-[#047857]/40 ${
+                  m.isChild
+                    ? "ml-6 border-emerald-900/10 bg-[#F6F8F7]"
+                    : "border-slate-200 bg-white"
+                }`}
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {m.isChild && <span className="text-xs font-bold text-[#B45309]">&crarr;</span>}
+                    <span className="font-semibold text-[#064E3B]">{m.label}</span>
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                      Urutan: {m.sortOrder}
+                    </span>
+                    {m.openNewTab && (
+                      <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-[#B45309]">
+                        Tab Baru
                       </span>
-                    ) : (
-                      <span className="font-bold">{m.label}</span>
                     )}
                     {!m.isVisible && (
-                      <span className="ml-2 rounded bg-slate-200 px-1.5 py-0.5 text-[10px] text-slate-600">
+                      <span className="rounded bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-red-600">
                         Tersembunyi
                       </span>
                     )}
-                  </td>
-                  <td className="py-2.5 pr-3 text-xs text-slate-500">{m.slugOrUrl}</td>
-                  <td className="py-2.5 pr-3 text-xs">{m.sortOrder}</td>
-                  <td className="py-2.5 text-right">
-                    <div className="inline-flex gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => startEdit(m)}
-                        className="rounded-md p-1.5 text-slate-600 hover:bg-emerald-50 hover:text-[#047857]"
-                        title="Edit"
-                      >
-                        <Edit3 className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onConfirmDelete(`menu "${m.label}"`, async () => {
-                            const r = await fetch(`/api/admin/menus?id=${m.id}`, {
-                              method: "DELETE",
-                            });
-                            if (r.ok) {
-                              onMutated();
-                              onNotify("Menu dihapus.", "success");
-                            }
-                          })
+                  </div>
+                  <p className="mt-0.5 truncate text-xs text-slate-500">{m.slugOrUrl}</p>
+                </div>
+
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => void quickAdjustOrder(m, -1)}
+                    className="rounded-md p-1.5 text-slate-500 hover:bg-emerald-50 hover:text-[#047857]"
+                    title="Naikkan urutan"
+                  >
+                    <ArrowUp className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void quickAdjustOrder(m, 1)}
+                    className="rounded-md p-1.5 text-slate-500 hover:bg-emerald-50 hover:text-[#047857]"
+                    title="Turunkan urutan"
+                  >
+                    <ArrowDown className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => startEdit(m)}
+                    className="rounded-md p-1.5 text-slate-600 hover:bg-emerald-50 hover:text-[#047857]"
+                    title="Edit"
+                  >
+                    <Edit3 className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onConfirmDelete(`menu "${m.label}"`, async () => {
+                        const r = await fetch(`/api/admin/menus?id=${m.id}`, {
+                          method: "DELETE",
+                        });
+                        if (r.ok) {
+                          onMutated();
+                          onNotify("Menu dihapus.", "success");
                         }
-                        className="rounded-md p-1.5 text-red-600 hover:bg-red-50"
-                        title="Hapus"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                      })
+                    }
+                    className="rounded-md p-1.5 text-red-600 hover:bg-red-50"
+                    title="Hapus"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
     </div>

@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Edit3, Plus, Trash2 } from "lucide-react";
-import RichTextEditor from "./RichTextEditor";
+import GutenbergBlockEditor from "./GutenbergBlockEditor";
 import ImageUploadField from "./ImageUploadField";
 import { formatIndonesianDate } from "@/lib/format";
 
@@ -55,8 +55,11 @@ export function PostsManager({
     setMetaDescription("");
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const savePostWithStatus = async (targetStatus: "published" | "draft") => {
+    if (!title.trim() || !excerpt.trim()) {
+      onNotify("Judul berita dan ringkasan (excerpt) wajib diisi.", "error");
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch("/api/admin/posts", {
@@ -70,7 +73,7 @@ export function PostsManager({
           excerpt,
           contentHtml,
           thumbnailUrl,
-          status,
+          status: targetStatus,
           metaTitle,
           metaDescription,
         }),
@@ -88,6 +91,11 @@ export function PostsManager({
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await savePostWithStatus(status);
   };
 
   return (
@@ -163,9 +171,18 @@ export function PostsManager({
 
         <div>
           <label className="mb-1.5 block text-xs font-bold uppercase text-slate-600">
-            Isi Berita / Artikel
+            Isi Berita / Artikel (Visual Block Editor Gutenberg)
           </label>
-          <RichTextEditor value={contentHtml} onChange={setContentHtml} />
+          <GutenbergBlockEditor
+            value={contentHtml}
+            onChange={setContentHtml}
+            saving={saving}
+            onNotify={onNotify}
+            onQuickSave={(target) => {
+              setStatus(target);
+              void savePostWithStatus(target);
+            }}
+          />
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

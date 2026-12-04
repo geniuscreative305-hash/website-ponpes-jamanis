@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import {
   getPublicGalleries,
+  getPublicHeroSlides,
   getPublicInstitutions,
   getPublicLatestPosts,
   getPublicRoutineSchedules,
@@ -65,6 +66,7 @@ const PILLARS = [
 export default async function HomePage() {
   const [
     settings,
+    heroSlidesRows,
     institutionsList,
     latestPosts,
     upcomingEvents,
@@ -73,6 +75,7 @@ export default async function HomePage() {
     prayerTimes,
   ] = await Promise.all([
     getPublicSiteSettings(),
+    getPublicHeroSlides(),
     getPublicInstitutions(),
     getPublicLatestPosts(3),
     getPublicUpcomingEvents(4),
@@ -80,6 +83,20 @@ export default async function HomePage() {
     getPublicGalleries(6),
     getParigiPrayerTimes(),
   ]);
+
+  const activeHeroSlides =
+    heroSlidesRows.length > 0
+      ? heroSlidesRows.map((s) => ({
+          imageUrl: s.imageUrl,
+          badgeText: s.badgeText,
+          title: s.title,
+          subtitle: s.subtitle,
+          cta1Text: s.cta1Text,
+          cta1Url: s.cta1Url,
+          cta2Text: s.cta2Text,
+          cta2Url: s.cta2Url,
+        }))
+      : settings.heroSlidesJson;
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://riyadlushorfi.ponpes.id";
 
@@ -106,7 +123,7 @@ export default async function HomePage() {
 
       {/* 1. HERO BANNER DINAMIS (3 SLIDE CAROUSEL) */}
       <HeroSlider
-        slides={settings.heroSlidesJson}
+        slides={activeHeroSlides}
         siteName={settings.siteName}
         tagline={settings.tagline}
         fallbackSubtitle={settings.metaDescription}
@@ -163,6 +180,8 @@ export default async function HomePage() {
                 <img
                   src={settings.sambutanPhotoUrl || "/images/seed/pengasuh.svg"}
                   alt={settings.sambutanName}
+                  loading="lazy"
+                  decoding="async"
                   className="aspect-4/4 w-full object-cover"
                 />
                 <div className="border-t-2 border-[#D97706] bg-[#064E3B] px-5 py-3.5 text-white">
@@ -265,6 +284,8 @@ export default async function HomePage() {
                         <img
                           src={post.thumbnailUrl || "/images/seed/berita-psb.svg"}
                           alt={post.title}
+                          loading="lazy"
+                          decoding="async"
                           className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                         />
                       </div>

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { getPublicSiteSettings } from "@/lib/data";
+import NavigationLoader from "@/components/public/NavigationLoader";
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -47,14 +49,20 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const settings = await getPublicSiteSettings();
   return (
     <html lang="id" className={`${plusJakarta.variable} ${playfair.variable}`}>
-      <body className="min-h-screen bg-white text-slate-900 antialiased">{children}</body>
+      <body className="min-h-screen bg-white text-slate-900 antialiased">
+        <Suspense fallback={null}>
+          <NavigationLoader faviconUrl={settings.faviconUrl} />
+        </Suspense>
+        {children}
+      </body>
     </html>
   );
 }

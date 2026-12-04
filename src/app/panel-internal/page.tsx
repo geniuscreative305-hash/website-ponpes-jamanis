@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
+import { getPublicSiteSettings } from "@/lib/data";
 import AdminLoginForm from "@/components/admin/AdminLoginForm";
 import AdminDashboardShell from "@/components/admin/AdminDashboardShell";
 
@@ -20,10 +21,13 @@ export default async function PanelInternalPage() {
   }
 
   const adminBasePath = headerStore.get("x-admin-base") || "/";
-  const user = await getCurrentUser();
+  const [user, settings] = await Promise.all([
+    getCurrentUser(),
+    getPublicSiteSettings(),
+  ]);
 
   if (!user) {
-    return <AdminLoginForm />;
+    return <AdminLoginForm logoUrl={settings.logoUrl} siteName={settings.siteName} />;
   }
 
   return <AdminDashboardShell user={user} adminBasePath={adminBasePath} />;

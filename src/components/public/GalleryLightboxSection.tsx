@@ -55,6 +55,8 @@ export default function GalleryLightboxSection({
                   <img
                     src={item.imageUrl}
                     alt={item.title}
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 flex flex-col justify-between bg-linear-to-t from-black/75 via-black/10 to-transparent p-3 opacity-90 transition group-hover:opacity-100">

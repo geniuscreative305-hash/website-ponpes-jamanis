@@ -9,22 +9,23 @@ interface PrayerTimesWidgetProps {
   variant?: "compact" | "wide";
 }
 
+const JAKARTA_FORMATTER = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Jakarta",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false,
+});
+
 function getJakartaNowSeconds(): {
   clockText: string;
   dateKey: string;
   secondsToday: number;
 } {
-  const now = new Date();
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  }).formatToParts(now);
+  const parts = JAKARTA_FORMATTER.formatToParts(new Date());
 
   const get = (t: string) => parts.find((p) => p.type === t)?.value || "00";
   const yyyy = get("year");

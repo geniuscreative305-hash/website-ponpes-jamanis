@@ -6,6 +6,7 @@ import {
   documents,
   events,
   galleries,
+  heroSlides,
   institutions,
   navigationMenus,
   pages,
@@ -43,6 +44,7 @@ export interface SiteSettingsDTO {
   videoProfilUrl: string | null;
   statsJson: StatItem[];
   heroSlidesJson: HeroSlideItem[];
+  customCss: string;
 }
 
 export const DEFAULT_HERO_SLIDES: HeroSlideItem[] = [
@@ -103,6 +105,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsDTO = {
     { value: "35+", label: "Tahun Pengabdian" },
   ],
   heroSlidesJson: DEFAULT_HERO_SLIDES,
+  customCss: "",
 };
 
 export interface MenuTreeItem {
@@ -132,6 +135,7 @@ export const getPublicSiteSettings = unstable_cache(
           Array.isArray(row.heroSlidesJson) && row.heroSlidesJson.length > 0
             ? row.heroSlidesJson
             : DEFAULT_HERO_SLIDES,
+        customCss: row.customCss || "",
       };
     } catch {
       return DEFAULT_SITE_SETTINGS;
@@ -139,6 +143,23 @@ export const getPublicSiteSettings = unstable_cache(
   },
   ["public-site-settings"],
   { tags: [CACHE_TAGS.SITE_SETTINGS], revalidate: 3600 }
+);
+
+export const getPublicHeroSlides = unstable_cache(
+  async () => {
+    if (!isDatabaseConfigured()) return [];
+    try {
+      return await db
+        .select()
+        .from(heroSlides)
+        .where(eq(heroSlides.isActive, true))
+        .orderBy(asc(heroSlides.orderIndex), asc(heroSlides.id));
+    } catch {
+      return [];
+    }
+  },
+  ["public-hero-slides"],
+  { tags: [CACHE_TAGS.HERO_SLIDES], revalidate: 3600 }
 );
 
 export const getPublicNavigationMenus = unstable_cache(

@@ -6,6 +6,7 @@ import { db, neonSql } from "./index";
 import {
   users,
   siteSettings,
+  heroSlides,
   navigationMenus,
   pages,
   institutions,
@@ -70,6 +71,28 @@ async function safeMigrateSchema() {
   await neonSql`
     ALTER TABLE site_settings
     ADD COLUMN IF NOT EXISTS hero_slides_json JSONB NOT NULL DEFAULT '[]'::jsonb;
+  `;
+
+  await neonSql`
+    ALTER TABLE site_settings
+    ADD COLUMN IF NOT EXISTS custom_css TEXT NOT NULL DEFAULT '';
+  `;
+
+  await neonSql`
+    CREATE TABLE IF NOT EXISTS hero_slides (
+      id SERIAL PRIMARY KEY,
+      badge_text TEXT NOT NULL DEFAULT 'Babakan Jamanis Parigi',
+      title TEXT NOT NULL,
+      subtitle TEXT NOT NULL DEFAULT '',
+      image_url TEXT NOT NULL,
+      cta1_text TEXT NOT NULL DEFAULT 'Info Pendaftaran Santri Baru',
+      cta1_url TEXT NOT NULL DEFAULT '/info-psb',
+      cta2_text TEXT NOT NULL DEFAULT 'Jelajahi Jenjang Pendidikan',
+      cta2_url TEXT NOT NULL DEFAULT '#lembaga',
+      order_index INTEGER NOT NULL DEFAULT 0,
+      is_active BOOLEAN NOT NULL DEFAULT true,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
   `;
 
   await neonSql`
@@ -222,6 +245,30 @@ async function safeMigrateSchema() {
     );
   `;
 
+  await neonSql`
+    CREATE TABLE IF NOT EXISTS honeypot_logs (
+      id SERIAL PRIMARY KEY,
+      ip_address TEXT NOT NULL DEFAULT 'unknown',
+      user_agent TEXT NOT NULL DEFAULT '',
+      trap_endpoint TEXT NOT NULL,
+      attack_type TEXT NOT NULL DEFAULT 'Scanner Probe',
+      payload TEXT NOT NULL DEFAULT '',
+      is_blocked BOOLEAN NOT NULL DEFAULT false,
+      is_read BOOLEAN NOT NULL DEFAULT false,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `;
+
+  await neonSql`
+    CREATE TABLE IF NOT EXISTS blocked_ips (
+      id SERIAL PRIMARY KEY,
+      ip_address TEXT NOT NULL UNIQUE,
+      reason TEXT NOT NULL DEFAULT 'Diblokir dari Log Keamanan CMS',
+      blocked_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `;
+
   console.log("Safe Migrate struktur tabel selesai.");
 }
 
@@ -296,6 +343,53 @@ async function seedIfEmpty() {
       ],
     });
     console.log("Site settings awal berhasil ditambahkan.");
+  }
+
+  // 2b. Hero Slides (hanya jika kosong)
+  const [{ value: heroCount }] = await db.select({ value: count() }).from(heroSlides);
+  if (heroCount === 0) {
+    await db.insert(heroSlides).values([
+      {
+        badgeText: "Babakan Jamanis Parigi",
+        title: "Menjaga Tradisi Kitab Salaf, Membangun Generasi Berilmu & Berakhlak",
+        subtitle:
+          "Portal Resmi Pondok Pesantren Riyadlushorfi Wal Mantiq. Pusat Tafaqquh Fiddin, Ilmu Shorof, Mantiq, dan Pendidikan Formal RA hingga Perguruan Tinggi.",
+        imageUrl: "/images/seed/hero-ponpes.svg",
+        cta1Text: "Info Pendaftaran Santri Baru",
+        cta1Url: "/info-psb",
+        cta2Text: "Jelajahi Jenjang Pendidikan",
+        cta2Url: "#lembaga",
+        orderIndex: 1,
+        isActive: true,
+      },
+      {
+        badgeText: "Pendidikan Terpadu",
+        title: "Sinergi Kurikulum Madrasah Formal & Pengajian Kitab Kuning",
+        subtitle:
+          "Membina santri unggul dalam ilmu alat Shorof dan Mantiq serta berprestasi di jenjang RA, MI, MTs/SMP, MA, hingga Perguruan Tinggi.",
+        imageUrl: "/images/seed/hero-ponpes-2.svg",
+        cta1Text: "Lihat Program Pendidikan",
+        cta1Url: "#lembaga",
+        cta2Text: "Profil Dewan Asatidz",
+        cta2Url: "/asatidz",
+        orderIndex: 2,
+        isActive: true,
+      },
+      {
+        badgeText: "PSB 2026 / 2027",
+        title: "Penerimaan Santri Baru (PSB) Tahun Ajaran 2026/2027 Telah Dibuka",
+        subtitle:
+          "Mari bergabung bersama keluarga besar Pondok Pesantren Riyadlushorfi Wal Mantiq di lingkungan asri Babakan Jamanis Parigi.",
+        imageUrl: "/images/seed/hero-ponpes-3.svg",
+        cta1Text: "Panduan Pendaftaran",
+        cta1Url: "/info-psb",
+        cta2Text: "Unduh Brosur PDF",
+        cta2Url: "/unduhan",
+        orderIndex: 3,
+        isActive: true,
+      },
+    ]);
+    console.log("Hero slides awal berhasil ditambahkan.");
   }
 
   // 3. Navigation Menus (Parent-Child)

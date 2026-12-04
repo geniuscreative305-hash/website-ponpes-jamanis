@@ -4,7 +4,12 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lock, ShieldCheck, User } from "lucide-react";
 
-export default function AdminLoginForm() {
+interface AdminLoginFormProps {
+  logoUrl?: string | null;
+  siteName?: string;
+}
+
+export default function AdminLoginForm({ logoUrl, siteName }: AdminLoginFormProps) {
   const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -42,14 +47,22 @@ export default function AdminLoginForm() {
     <div className="flex min-h-screen items-center justify-center bg-[#F6F8F7] px-4 py-12">
       <div className="w-full max-w-md overflow-hidden rounded-2xl border border-emerald-900/15 bg-white shadow-lg">
         <div className="bg-[#064E3B] px-6 py-7 text-center text-white">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#047857] text-amber-300 shadow-xs">
-            <ShieldCheck className="h-6 w-6" />
+          <div className="mx-auto flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl border border-amber-400/30 bg-[#047857] p-1.5 text-amber-300 shadow-xs">
+            {logoUrl ? (
+              <img
+                src={logoUrl}
+                alt={siteName || "Logo Pesantren"}
+                className="h-full w-full object-contain"
+              />
+            ) : (
+              <ShieldCheck className="h-7 w-7" />
+            )}
           </div>
           <h1 className="mt-4 font-serif text-xl font-bold">
             Panel Pengelola CMS Pesantren
           </h1>
           <p className="mt-1 text-xs text-emerald-100/80">
-            Pondok Pesantren Riyadlushorfi Wal Mantiq • Babakan Jamanis Parigi
+            {siteName || "Pondok Pesantren Riyadlushorfi Wal Mantiq"} • Babakan Jamanis Parigi
           </p>
         </div>
 

@@ -2,6 +2,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 
 export const CACHE_TAGS = {
   SITE_SETTINGS: "site-settings",
+  HERO_SLIDES: "hero-slides",
   MENUS: "navigation-menus",
   PAGES: "pages",
   INSTITUTIONS: "institutions",
@@ -21,6 +22,11 @@ export function revalidatePublicTags(tags: string[], paths: string[] = ["/"]) {
       // Ignore outside request context
     }
   }
+  try {
+    revalidatePath("/", "layout");
+  } catch {
+    // Ignore outside request context
+  }
   for (const path of paths) {
     try {
       revalidatePath(path);
@@ -34,4 +40,3 @@ export function revalidatePublicTags(tags: string[], paths: string[] = ["/"]) {
     // Ignore
   }
 }
-

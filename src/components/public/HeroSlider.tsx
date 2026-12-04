@@ -3,10 +3,20 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight, Compass } from "lucide-react";
-import type { HeroSlideItem } from "@/db/schema";
+
+export interface HeroSlideView {
+  imageUrl: string;
+  badgeText?: string;
+  title?: string;
+  subtitle?: string;
+  cta1Text?: string;
+  cta1Url?: string;
+  cta2Text?: string;
+  cta2Url?: string;
+}
 
 interface HeroSliderProps {
-  slides: HeroSlideItem[];
+  slides: HeroSlideView[];
   siteName: string;
   tagline: string;
   fallbackSubtitle: string;
@@ -18,14 +28,19 @@ export default function HeroSlider({
   tagline,
   fallbackSubtitle,
 }: HeroSliderProps) {
-  const safeSlides =
+  const safeSlides: HeroSlideView[] =
     slides && slides.length > 0
-      ? slides.slice(0, 5)
+      ? slides.slice(0, 6)
       : [
           {
             imageUrl: "/images/seed/hero-ponpes.svg",
+            badgeText: tagline,
             title: "Menjaga Tradisi Kitab Salaf, Membangun Generasi Berilmu & Berakhlak",
             subtitle: fallbackSubtitle,
+            cta1Text: "Info Pendaftaran Santri Baru",
+            cta1Url: "/info-psb",
+            cta2Text: "Jelajahi Jenjang Pendidikan",
+            cta2Url: "#lembaga",
           },
         ];
 
@@ -43,10 +58,12 @@ export default function HeroSlider({
     setCurrent((prev) => (prev - 1 + total) % total);
   }, [total]);
 
-  // Berpindah otomatis setiap 5 detik saat tidak di-hover
   useEffect(() => {
     if (isHovered || total <= 1) return;
-    const timer = setInterval(goNext, 5000);
+    const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      goNext();
+    }, 5000);
     return () => clearInterval(timer);
   }, [isHovered, total, goNext]);
 
@@ -59,14 +76,15 @@ export default function HeroSlider({
     const diff = e.clientX - dragStartX.current;
     dragStartX.current = null;
     if (Math.abs(diff) < 40) return;
-    if (diff < 0) {
-      goNext();
-    } else {
-      goPrev();
-    }
+    if (diff < 0) goNext();
+    else goPrev();
   };
 
   const activeSlide = safeSlides[current] || safeSlides[0];
+  const cta1Text = activeSlide.cta1Text || "Info Pendaftaran Santri Baru";
+  const cta1Url = activeSlide.cta1Url || "/info-psb";
+  const cta2Text = activeSlide.cta2Text || "Jelajahi Jenjang Pendidikan";
+  const cta2Url = activeSlide.cta2Url || "#lembaga";
 
   return (
     <section
@@ -77,9 +95,9 @@ export default function HeroSlider({
       className="group relative select-none overflow-hidden bg-[#064E3B] text-white"
       aria-label="Sorotan Utama Pesantren"
     >
-      {/* Track Gambar Carousel yang Dapat Digeser */}
+      {/* Track Gambar Carousel */}
       <div
-        className="absolute inset-0 flex transition-transform duration-700 ease-out"
+        className="will-change-transform absolute inset-0 flex transition-transform duration-700 ease-out"
         style={{ transform: `translateX(-${current * 100}%)` }}
       >
         {safeSlides.map((slide, idx) => (
@@ -88,6 +106,8 @@ export default function HeroSlider({
               src={slide.imageUrl || "/images/seed/hero-ponpes.svg"}
               alt={slide.title || siteName}
               draggable={false}
+              loading={idx === 0 ? "eager" : "lazy"}
+              decoding="async"
               className="h-full w-full object-cover opacity-70"
             />
             <div className="absolute inset-0 bg-linear-to-r from-[#042f24]/95 via-[#064E3B]/80 to-[#064E3B]/35" />
@@ -100,7 +120,7 @@ export default function HeroSlider({
         <div className="max-w-3xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-emerald-950/60 px-3.5 py-1 text-xs font-bold uppercase tracking-[0.18em] text-amber-300">
             <Compass className="h-3.5 w-3.5" />
-            {tagline}
+            {activeSlide.badgeText || tagline}
           </span>
 
           <h1 className="mt-5 font-serif text-3xl font-bold leading-tight tracking-tight text-white transition-opacity duration-500 sm:text-5xl lg:text-[52px]">
@@ -113,19 +133,27 @@ export default function HeroSlider({
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3.5">
-            <Link
-              href="/info-psb"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#D97706] px-6 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-[#B45309] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#064E3B]"
-            >
-              Info Pendaftaran Santri Baru
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <a
-              href="#lembaga"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-xs transition hover:bg-white/20"
-            >
-              Jelajahi Jenjang Pendidikan
-            </a>
+            {cta1Text && (
+              <Link
+                href={cta1Url}
+                target={cta1Url.startsWith("http") ? "_blank" : undefined}
+                rel={cta1Url.startsWith("http") ? "noopener noreferrer" : undefined}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#D97706] px-6 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-[#B45309] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#064E3B]"
+              >
+                {cta1Text}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            )}
+            {cta2Text && (
+              <Link
+                href={cta2Url}
+                target={cta2Url.startsWith("http") ? "_blank" : undefined}
+                rel={cta2Url.startsWith("http") ? "noopener noreferrer" : undefined}
+                className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-xs transition hover:bg-white/20"
+              >
+                {cta2Text}
+              </Link>
+            )}
           </div>
         </div>
       </div>
@@ -170,4 +198,3 @@ export default function HeroSlider({
     </section>
   );
 }
-

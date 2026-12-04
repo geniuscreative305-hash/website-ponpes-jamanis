@@ -1,16 +1,20 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   Activity,
   BookOpen,
   Calendar,
   Clock,
+  Code2,
+  DatabaseBackup,
   ExternalLink,
   FileText,
   FolderOpen,
   Image as ImageIcon,
+  Images,
   LayoutDashboard,
   ListTree,
   LogOut,
@@ -19,29 +23,79 @@ import {
   RefreshCw,
   Settings,
   ShieldAlert,
+  ShieldCheck,
   Users,
   X,
 } from "lucide-react";
 import type { SessionUser } from "@/lib/auth";
-import {
-  MenusManager,
-  SiteSettingsManager,
-  type NavMenuRecord,
-  type SiteSettingsRecord,
-} from "./SettingsAndMenusManager";
-import {
-  AsatidzManager,
-  DocumentsManager,
-  InstitutionsManager,
-  PagesManager,
-} from "./ContentAndAcademicManager";
-import {
-  EventsManager,
-  GalleriesManager,
-  PostsManager,
-  SchedulesManager,
-} from "./EditorialManager";
-import { AuditLogsViewer, UsersManager } from "./SystemManager";
+import type { NavMenuRecord, SiteSettingsRecord } from "./SettingsAndMenusManager";
+
+const TabLoader = () => (
+  <div className="animate-pulse space-y-4 rounded-2xl border border-slate-200 bg-white p-6">
+    <div className="h-6 w-48 rounded bg-slate-200" />
+    <div className="h-32 rounded-xl bg-slate-100" />
+  </div>
+);
+
+const PostsManager = dynamic(
+  () => import("./EditorialManager").then((m) => m.PostsManager),
+  { loading: TabLoader }
+);
+const EventsManager = dynamic(
+  () => import("./EditorialManager").then((m) => m.EventsManager),
+  { loading: TabLoader }
+);
+const SchedulesManager = dynamic(
+  () => import("./EditorialManager").then((m) => m.SchedulesManager),
+  { loading: TabLoader }
+);
+const GalleriesManager = dynamic(
+  () => import("./EditorialManager").then((m) => m.GalleriesManager),
+  { loading: TabLoader }
+);
+const HeroSlidesManager = dynamic(() => import("./HeroSlidesManager"), {
+  loading: TabLoader,
+});
+const PagesManager = dynamic(
+  () => import("./ContentAndAcademicManager").then((m) => m.PagesManager),
+  { loading: TabLoader }
+);
+const InstitutionsManager = dynamic(
+  () => import("./ContentAndAcademicManager").then((m) => m.InstitutionsManager),
+  { loading: TabLoader }
+);
+const AsatidzManager = dynamic(
+  () => import("./ContentAndAcademicManager").then((m) => m.AsatidzManager),
+  { loading: TabLoader }
+);
+const DocumentsManager = dynamic(
+  () => import("./ContentAndAcademicManager").then((m) => m.DocumentsManager),
+  { loading: TabLoader }
+);
+const MenusManager = dynamic(
+  () => import("./SettingsAndMenusManager").then((m) => m.MenusManager),
+  { loading: TabLoader }
+);
+const SiteSettingsManager = dynamic(
+  () => import("./SettingsAndMenusManager").then((m) => m.SiteSettingsManager),
+  { loading: TabLoader }
+);
+const SimpleCssManager = dynamic(
+  () => import("./SimpleCssAndBackupManager").then((m) => m.SimpleCssManager),
+  { loading: TabLoader }
+);
+const BackupRestoreManager = dynamic(
+  () => import("./SimpleCssAndBackupManager").then((m) => m.BackupRestoreManager),
+  { loading: TabLoader }
+);
+const UsersManager = dynamic(
+  () => import("./SystemManager").then((m) => m.UsersManager),
+  { loading: TabLoader }
+);
+const AuditLogsViewer = dynamic(
+  () => import("./SystemManager").then((m) => m.AuditLogsViewer),
+  { loading: TabLoader }
+);
 
 type TabKey =
   | "overview"
@@ -49,14 +103,28 @@ type TabKey =
   | "events"
   | "schedules"
   | "galleries"
+  | "hero-slides"
   | "pages"
   | "institutions"
   | "asatidz"
   | "documents"
   | "menus"
   | "settings"
+  | "simple-css"
+  | "backup"
   | "users"
   | "audit";
+
+interface SummaryStats {
+  postsCount: number;
+  eventsCount: number;
+  schedulesCount: number;
+  institutionsCount: number;
+  asatidzCount: number;
+  documentsCount: number;
+  heroSlidesCount: number;
+  unreadSecurityCount: number;
+}
 
 interface AdminDashboardShellProps {
   user: SessionUser;
@@ -71,7 +139,6 @@ export default function AdminDashboardShell({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loadingTab, setLoadingTab] = useState(false);
 
-  // Client-Side In-Memory Cache sesuai ZettBOT Bagian 9 #6
   const cacheRef = useRef<Partial<Record<string, unknown>>>({});
   const [, setRenderTick] = useState(0);
 
@@ -129,32 +196,47 @@ export default function AdminDashboardShell({
     async (key: string, endpoint: string) => {
       delete cacheRef.current[key];
       await fetchCached(key, endpoint, true);
+      if (key !== "summary") {
+        delete cacheRef.current.summary;
+        void fetchCached("summary", "/api/admin/summary", true);
+      }
     },
     [fetchCached]
   );
 
   useEffect(() => {
+    // Selalu muat ringkasan untuk badge keamanan & metrik dashboard
+    if (cacheRef.current.summary === undefined) {
+      void fetchCached("summary", "/api/admin/summary");
+    }
+
     const mapEndpoint: Partial<Record<TabKey, { key: string; url: string }>> = {
       posts: { key: "posts", url: "/api/admin/posts?pageSize=50" },
       events: { key: "events", url: "/api/admin/events" },
       schedules: { key: "schedules", url: "/api/admin/schedules" },
       galleries: { key: "galleries", url: "/api/admin/galleries" },
+      "hero-slides": { key: "heroSlides", url: "/api/admin/hero-slides" },
       pages: { key: "pages", url: "/api/admin/pages" },
       institutions: { key: "institutions", url: "/api/admin/institutions" },
       asatidz: { key: "asatidz", url: "/api/admin/asatidz" },
       documents: { key: "documents", url: "/api/admin/documents" },
       menus: { key: "menus", url: "/api/admin/menus" },
       settings: { key: "settings", url: "/api/admin/settings" },
+      "simple-css": { key: "settings", url: "/api/admin/settings" },
       users: { key: "users", url: "/api/admin/users" },
       audit: { key: "audit", url: "/api/admin/audit-logs" },
     };
 
-    if (activeTab === "overview") {
-      void fetchCached("posts", "/api/admin/posts?pageSize=50");
-      void fetchCached("events", "/api/admin/events");
-      if (user.role === "super_admin") {
-        void fetchCached("institutions", "/api/admin/institutions");
-      }
+    if (activeTab === "menus" && user.role === "super_admin") {
+      void fetchCached("menus", "/api/admin/menus");
+      void fetchCached("pages", "/api/admin/pages");
+      void fetchCached("institutions", "/api/admin/institutions");
+      return;
+    }
+
+    if (activeTab === "audit" && user.role === "super_admin") {
+      void fetchCached("audit", "/api/admin/audit-logs");
+      void fetchCached("security", "/api/admin/security");
       return;
     }
 
@@ -169,49 +251,51 @@ export default function AdminDashboardShell({
     router.refresh();
   };
 
+  const summary = cacheRef.current.summary as SummaryStats | undefined;
+  const unreadSecurityCount = summary?.unreadSecurityCount ?? 0;
+
   const navGroups = [
     {
       heading: "Utama",
       items: [
-        { key: "overview" as const, label: "Ringkasan CMS", icon: LayoutDashboard, superOnly: false },
+        { key: "overview" as const, label: "Ringkasan CMS", icon: LayoutDashboard, superOnly: false, badge: 0 },
       ],
     },
     {
       heading: "Redaksi & Konten",
       items: [
-        { key: "posts" as const, label: "Berita & Artikel", icon: Newspaper, superOnly: false },
-        { key: "events" as const, label: "Agenda Kegiatan", icon: Calendar, superOnly: false },
-        { key: "schedules" as const, label: "Jadwal Pengajian", icon: Clock, superOnly: false },
-        { key: "galleries" as const, label: "Galeri Foto", icon: ImageIcon, superOnly: false },
+        { key: "posts" as const, label: "Berita & Artikel", icon: Newspaper, superOnly: false, badge: 0 },
+        { key: "events" as const, label: "Agenda Kegiatan", icon: Calendar, superOnly: false, badge: 0 },
+        { key: "schedules" as const, label: "Jadwal Pengajian", icon: Clock, superOnly: false, badge: 0 },
+        { key: "galleries" as const, label: "Galeri Foto", icon: ImageIcon, superOnly: false, badge: 0 },
+        { key: "hero-slides" as const, label: "Hero Slider", icon: Images, superOnly: false, badge: 0 },
       ],
     },
     {
       heading: "Akademik & Halaman",
       items: [
-        { key: "pages" as const, label: "Halaman Dinamis", icon: FolderOpen, superOnly: true },
-        { key: "institutions" as const, label: "Lembaga Pendidikan", icon: BookOpen, superOnly: true },
-        { key: "asatidz" as const, label: "Dewan Asatidz", icon: Users, superOnly: true },
-        { key: "documents" as const, label: "Dokumen PDF", icon: FileText, superOnly: true },
+        { key: "pages" as const, label: "Halaman Dinamis", icon: FolderOpen, superOnly: true, badge: 0 },
+        { key: "institutions" as const, label: "Lembaga Pendidikan", icon: BookOpen, superOnly: true, badge: 0 },
+        { key: "asatidz" as const, label: "Dewan Asatidz", icon: Users, superOnly: true, badge: 0 },
+        { key: "documents" as const, label: "Dokumen PDF", icon: FileText, superOnly: true, badge: 0 },
       ],
     },
     {
       heading: "Sistem & Pengaturan",
       items: [
-        { key: "menus" as const, label: "Menu Navigasi", icon: ListTree, superOnly: true },
-        { key: "settings" as const, label: "Identitas & Global", icon: Settings, superOnly: true },
-        { key: "users" as const, label: "Pengguna RBAC", icon: Users, superOnly: true },
-        { key: "audit" as const, label: "Log Audit Keamanan", icon: ShieldAlert, superOnly: true },
+        { key: "menus" as const, label: "Menu Navigasi", icon: ListTree, superOnly: true, badge: 0 },
+        { key: "settings" as const, label: "Identitas & Global", icon: Settings, superOnly: true, badge: 0 },
+        { key: "simple-css" as const, label: "Simple CSS", icon: Code2, superOnly: true, badge: 0 },
+        { key: "backup" as const, label: "Backup & Restore", icon: DatabaseBackup, superOnly: true, badge: 0 },
+        { key: "users" as const, label: "Pengguna RBAC", icon: Users, superOnly: true, badge: 0 },
+        { key: "audit" as const, label: "Log Audit Keamanan", icon: ShieldAlert, superOnly: true, badge: unreadSecurityCount },
       ],
     },
   ];
 
-  const postsData = (cacheRef.current.posts as { items?: unknown[]; total?: number } | undefined);
-  const eventsData = (cacheRef.current.events as unknown[] | undefined);
-  const instData = (cacheRef.current.institutions as unknown[] | undefined);
-
   return (
     <div className="flex min-h-screen bg-[#F6F8F7]">
-      {/* Sidebar WordPress-Style */}
+      {/* Sidebar WordPress-Style Hijau Zamrud */}
       <aside
         className={`fixed inset-y-0 left-0 z-40 flex h-screen w-64 shrink-0 flex-col bg-[#064E3B] text-emerald-50 transition-transform lg:sticky lg:top-0 lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
@@ -259,14 +343,21 @@ export default function AdminDashboardShell({
                           setActiveTab(item.key);
                           setSidebarOpen(false);
                         }}
-                        className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition sm:text-sm ${
+                        className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold transition sm:text-sm ${
                           active
-                            ? "bg-[#047857] text-white shadow-xs"
+                            ? "bg-[#047857] text-white shadow-xs ring-1 ring-amber-400/40"
                             : "text-emerald-100/85 hover:bg-emerald-900/60 hover:text-white"
                         }`}
                       >
-                        <Icon className="h-4 w-4 shrink-0" />
-                        <span>{item.label}</span>
+                        <span className="flex items-center gap-2.5 truncate">
+                          <Icon className="h-4 w-4 shrink-0" />
+                          <span className="truncate">{item.label}</span>
+                        </span>
+                        {item.badge > 0 && (
+                          <span className="rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                            {item.badge}
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -308,19 +399,18 @@ export default function AdminDashboardShell({
             </h1>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => {
                 cacheRef.current = {};
-                setActiveTab((t) => t);
-                void fetchCached("posts", "/api/admin/posts?pageSize=50", true);
+                void fetchCached("summary", "/api/admin/summary", true);
                 notify("Sinkronisasi data dari database Neon dijalankan.", "success");
               }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-[#F6F8F7]"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loadingTab ? "animate-spin" : ""}`} />
-              Refresh Data
+              <span className="hidden sm:inline">Refresh</span>
             </button>
             <a
               href="/"
@@ -359,24 +449,24 @@ export default function AdminDashboardShell({
 
           {activeTab === "overview" && (
             <div className="space-y-6">
-              {/* Grid 3 Kolom Ringkasan (Anti-Tumpuk Vertikal) */}
+              {/* Grid 3 Kolom Statistik Lengkap */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-2xs">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                      Total Berita &amp; Artikel
+                      Berita &amp; Artikel
                     </span>
                     <Newspaper className="h-5 w-5 text-[#047857]" />
                   </div>
                   <p className="mt-2 font-serif text-3xl font-bold text-[#064E3B]">
-                    {postsData?.total ?? "-"}
+                    {summary?.postsCount ?? "-"}
                   </p>
                   <button
                     type="button"
                     onClick={() => setActiveTab("posts")}
                     className="mt-3 text-xs font-bold text-[#047857] hover:underline"
                   >
-                    Kelola Berita &rarr;
+                    Kelola Berita (Gutenberg) &rarr;
                   </button>
                 </div>
 
@@ -388,7 +478,7 @@ export default function AdminDashboardShell({
                     <Calendar className="h-5 w-5 text-[#B45309]" />
                   </div>
                   <p className="mt-2 font-serif text-3xl font-bold text-[#064E3B]">
-                    {eventsData?.length ?? "-"}
+                    {summary?.eventsCount ?? "-"}
                   </p>
                   <button
                     type="button"
@@ -402,28 +492,93 @@ export default function AdminDashboardShell({
                 <div className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-2xs">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                      {user.role === "super_admin" ? "Unit Pendidikan" : "Status Sesi"}
+                      Jadwal Pengajian Rutin
                     </span>
-                    <Activity className="h-5 w-5 text-[#047857]" />
+                    <Clock className="h-5 w-5 text-[#047857]" />
                   </div>
                   <p className="mt-2 font-serif text-3xl font-bold text-[#064E3B]">
-                    {user.role === "super_admin" ? instData?.length ?? "-" : "Aktif"}
+                    {summary?.schedulesCount ?? "-"}
                   </p>
-                  <p className="mt-3 text-xs text-slate-500">
-                    Keamanan: HTTP-Only JWT + Neon Rate Limiter
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("schedules")}
+                    className="mt-3 text-xs font-bold text-[#047857] hover:underline"
+                  >
+                    Kelola Jadwal &rarr;
+                  </button>
+                </div>
+
+                <div className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-2xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Unit Pendidikan
+                    </span>
+                    <BookOpen className="h-5 w-5 text-[#047857]" />
+                  </div>
+                  <p className="mt-2 font-serif text-3xl font-bold text-[#064E3B]">
+                    {summary?.institutionsCount ?? "-"}
+                  </p>
+                  {user.role === "super_admin" && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("institutions")}
+                      className="mt-3 text-xs font-bold text-[#047857] hover:underline"
+                    >
+                      Kelola Lembaga &rarr;
+                    </button>
+                  )}
+                </div>
+
+                <div className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-2xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Dewan Asatidz
+                    </span>
+                    <Users className="h-5 w-5 text-[#B45309]" />
+                  </div>
+                  <p className="mt-2 font-serif text-3xl font-bold text-[#064E3B]">
+                    {summary?.asatidzCount ?? "-"}
+                  </p>
+                  {user.role === "super_admin" && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("asatidz")}
+                      className="mt-3 text-xs font-bold text-[#047857] hover:underline"
+                    >
+                      Direktori Asatidz &rarr;
+                    </button>
+                  )}
+                </div>
+
+                <div className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-2xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Indikator Keamanan
+                    </span>
+                    <ShieldCheck className="h-5 w-5 text-[#047857]" />
+                  </div>
+                  <p className="mt-2 font-serif text-2xl font-bold text-[#064E3B]">
+                    {unreadSecurityCount > 0 ? `${unreadSecurityCount} Serangan Baru` : "Aman Terjaga"}
+                  </p>
+                  <p className="mt-2 text-xs text-slate-500">
+                    Honeypot, IP Blocker, HTTP-Only JWT &amp; Sanitasi XSS Aktif
                   </p>
                 </div>
               </div>
 
               <div className="rounded-2xl border border-emerald-900/10 bg-white p-6 shadow-2xs">
-                <h2 className="font-serif text-lg font-bold text-[#064E3B]">
-                  Selamat Datang, {user.name}
-                </h2>
+                <div className="flex items-center gap-2">
+                  <Activity className="h-5 w-5 text-[#047857]" />
+                  <h2 className="font-serif text-lg font-bold text-[#064E3B]">
+                    Selamat Datang, {user.name}
+                  </h2>
+                </div>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                  Gunakan menu di sisi kiri untuk mengelola konten portal resmi{" "}
-                  <strong>Pondok Pesantren Riyadlushorfi Wal Mantiq</strong>. Setiap
-                  perubahan yang disimpan otomatis memperbarui cache halaman publik Vercel
-                  (On-Demand ISR) dan tercatat dalam log audit keamanan.
+                  CMS Pondok Pesantren Riyadlushorfi Wal Mantiq kini dilengkapi{" "}
+                  <strong>Visual Block Editor ala Gutenberg</strong>, manajemen{" "}
+                  <strong>Hero Slider</strong>, <strong>Menu 2-Panel</strong>,{" "}
+                  <strong>Simple CSS</strong>, <strong>Backup JSON</strong>, serta{" "}
+                  <strong>Jebakan Honeypot &amp; Pemblokiran IP</strong>. Setiap perubahan otomatis menyegarkan cache publik Vercel secara instan.
                 </p>
               </div>
             </div>
@@ -463,6 +618,15 @@ export default function AdminDashboardShell({
             <GalleriesManager
               items={(cacheRef.current.galleries || []) as never[]}
               onMutated={() => void invalidateAndReload("galleries", "/api/admin/galleries")}
+              onNotify={notify}
+              onConfirmDelete={(label, action) => setConfirmState({ label, action })}
+            />
+          )}
+
+          {activeTab === "hero-slides" && (
+            <HeroSlidesManager
+              items={(cacheRef.current.heroSlides || []) as never[]}
+              onMutated={() => void invalidateAndReload("heroSlides", "/api/admin/hero-slides")}
               onNotify={notify}
               onConfirmDelete={(label, action) => setConfirmState({ label, action })}
             />
@@ -509,6 +673,8 @@ export default function AdminDashboardShell({
           {activeTab === "menus" && user.role === "super_admin" && (
             <MenusManager
               items={(cacheRef.current.menus || []) as NavMenuRecord[]}
+              pagesList={(cacheRef.current.pages || []) as never[]}
+              institutionsList={(cacheRef.current.institutions || []) as never[]}
               onMutated={() => void invalidateAndReload("menus", "/api/admin/menus")}
               onNotify={notify}
               onConfirmDelete={(label, action) => setConfirmState({ label, action })}
@@ -526,6 +692,28 @@ export default function AdminDashboardShell({
             />
           )}
 
+          {activeTab === "simple-css" && user.role === "super_admin" && (
+            <SimpleCssManager
+              initialCss={(cacheRef.current.settings as { customCss?: string } | undefined)?.customCss || ""}
+              onSaved={(nextCss) => {
+                const prev = (cacheRef.current.settings as Record<string, unknown>) || {};
+                cacheRef.current.settings = { ...prev, customCss: nextCss };
+                setRenderTick((t) => t + 1);
+              }}
+              onNotify={notify}
+            />
+          )}
+
+          {activeTab === "backup" && user.role === "super_admin" && (
+            <BackupRestoreManager
+              onNotify={notify}
+              onRestored={() => {
+                cacheRef.current = {};
+                void fetchCached("summary", "/api/admin/summary", true);
+              }}
+            />
+          )}
+
           {activeTab === "users" && user.role === "super_admin" && (
             <UsersManager
               items={(cacheRef.current.users || []) as never[]}
@@ -537,12 +725,20 @@ export default function AdminDashboardShell({
           )}
 
           {activeTab === "audit" && user.role === "super_admin" && (
-            <AuditLogsViewer items={(cacheRef.current.audit || []) as never[]} />
+            <AuditLogsViewer
+              items={(cacheRef.current.audit || []) as never[]}
+              securityData={(cacheRef.current.security as never) || null}
+              onSecurityMutated={() => {
+                void invalidateAndReload("security", "/api/admin/security");
+                void invalidateAndReload("audit", "/api/admin/audit-logs");
+              }}
+              onNotify={notify}
+            />
           )}
         </main>
       </div>
 
-      {/* Custom Confirmation Modal (Anti-window.confirm) */}
+      {/* Custom Confirmation Modal */}
       {confirmState && (
         <div
           role="dialog"
@@ -589,4 +785,3 @@ export default function AdminDashboardShell({
     </div>
   );
 }
-

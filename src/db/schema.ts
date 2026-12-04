@@ -106,7 +106,23 @@ export const siteSettings = pgTable("site_settings", {
           "Mari bergabung bersama keluarga besar Pondok Pesantren Riyadlushorfi Wal Mantiq Babakan Jamanis Parigi.",
       },
     ]),
+  customCss: text("custom_css").notNull().default(""),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const heroSlides = pgTable("hero_slides", {
+  id: serial("id").primaryKey(),
+  badgeText: text("badge_text").notNull().default("Babakan Jamanis Parigi"),
+  title: text("title").notNull(),
+  subtitle: text("subtitle").notNull().default(""),
+  imageUrl: text("image_url").notNull(),
+  cta1Text: text("cta1_text").notNull().default("Info Pendaftaran Santri Baru"),
+  cta1Url: text("cta1_url").notNull().default("/info-psb"),
+  cta2Text: text("cta2_text").notNull().default("Jelajahi Jenjang Pendidikan"),
+  cta2Url: text("cta2_url").notNull().default("#lembaga"),
+  orderIndex: integer("order_index").notNull().default(0),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const navigationMenus = pgTable("navigation_menus", {
@@ -237,5 +253,25 @@ export const loginAttempts = pgTable("login_attempts", {
   failedCount: integer("failed_count").notNull().default(0),
   lockedUntil: timestamp("locked_until", { withTimezone: true }),
   lastAttemptAt: timestamp("last_attempt_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const honeypotLogs = pgTable("honeypot_logs", {
+  id: serial("id").primaryKey(),
+  ipAddress: text("ip_address").notNull().default("unknown"),
+  userAgent: text("user_agent").notNull().default(""),
+  trapEndpoint: text("trap_endpoint").notNull(),
+  attackType: text("attack_type").notNull().default("Scanner Probe"),
+  payload: text("payload").notNull().default(""),
+  isBlocked: boolean("is_blocked").notNull().default(false),
+  isRead: boolean("is_read").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const blockedIps = pgTable("blocked_ips", {
+  id: serial("id").primaryKey(),
+  ipAddress: text("ip_address").notNull().unique(),
+  reason: text("reason").notNull().default("Diblokir dari Log Keamanan CMS"),
+  blockedBy: integer("blocked_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

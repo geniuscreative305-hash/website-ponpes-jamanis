@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { upload } from "@vercel/blob/client";
 import { Edit3, FileText, Loader2, Plus, Trash2, Upload } from "lucide-react";
 import RichTextEditor from "./RichTextEditor";
+import GutenbergBlockEditor from "./GutenbergBlockEditor";
 import ImageUploadField from "./ImageUploadField";
 
 export function PagesManager({
@@ -47,8 +48,18 @@ export function PagesManager({
     setIsPublished(true);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const savePageWithStatus = async (publishState: boolean) => {
+    const computedSlug =
+      slugUrl.trim() ||
+      title
+        .toLowerCase()
+        .replace(/[^a-z0-9\s-]/g, "")
+        .trim()
+        .replace(/\s+/g, "-");
+    if (!title.trim() || !computedSlug) {
+      onNotify("Judul halaman wajib diisi.", "error");
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch("/api/admin/pages", {
@@ -57,12 +68,12 @@ export function PagesManager({
         body: JSON.stringify({
           id: editingId,
           title,
-          slugUrl,
+          slugUrl: computedSlug,
           heroImageUrl,
           contentHtml,
           metaTitle,
           metaDescription,
-          isPublished,
+          isPublished: publishState,
         }),
       });
       const json = await res.json();
@@ -78,6 +89,11 @@ export function PagesManager({
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await savePageWithStatus(isPublished);
   };
 
   return (
@@ -104,14 +120,13 @@ export function PagesManager({
           </div>
           <div>
             <label className="block text-xs font-bold uppercase text-slate-600">
-              Slug URL (tanpa slash depan, mis: profil/sejarah)
+              Slug URL (auto-slug jika kosong, mis: profil/sejarah)
             </label>
             <input
               type="text"
-              required
               value={slugUrl}
               onChange={(e) => setSlugUrl(e.target.value)}
-              placeholder="profil/sejarah"
+              placeholder="otomatis-dari-judul"
               className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
             />
           </div>
@@ -149,9 +164,19 @@ export function PagesManager({
 
         <div>
           <label className="mb-1.5 block text-xs font-bold uppercase text-slate-600">
-            Konten Halaman (Rich Text)
+            Konten Halaman (Visual Block Editor Gutenberg)
           </label>
-          <RichTextEditor value={contentHtml} onChange={setContentHtml} />
+          <GutenbergBlockEditor
+            value={contentHtml}
+            onChange={setContentHtml}
+            saving={saving}
+            onNotify={onNotify}
+            onQuickSave={(target) => {
+              const pub = target === "published";
+              setIsPublished(pub);
+              void savePageWithStatus(pub);
+            }}
+          />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4">
