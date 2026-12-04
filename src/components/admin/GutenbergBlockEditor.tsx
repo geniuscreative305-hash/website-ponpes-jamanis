@@ -12,6 +12,7 @@ import {
   Columns2,
   Columns3,
   Copy,
+  Crop,
   FileText,
   Film,
   Heading2,
@@ -42,6 +43,7 @@ import {
   Undo2,
   Upload,
 } from "lucide-react";
+import ImageCropModal, { resolveDefaultPreset } from "./ImageCropModal";
 
 export type BlockType =
   | "paragraph"
@@ -423,6 +425,14 @@ export default function GutenbergBlockEditor({
   const [redoStack, setRedoStack] = useState<EditorBlock[][]>([]);
   const [uploadingId, setUploadingId] = useState<string | null>(null);
 
+  const [blockCropModal, setBlockCropModal] = useState<{
+    blockId: string;
+    blockType: string;
+    file: File | null;
+    sourceUrl: string | null;
+    onUrl: (url: string) => void;
+  } | null>(null);
+
   const lastSerializedRef = useRef<string>(value);
 
   // Sync jika value eksternal berubah (misal saat klik Edit artikel/halaman lain)
@@ -507,9 +517,13 @@ export default function GutenbergBlockEditor({
     commitBlocks(next.length > 0 ? next : [createDefaultBlock("paragraph")]);
   };
 
-  const uploadImageForBlock = async (blockId: string, file: File, onUrl: (url: string) => void) => {
+  const executeBlockImageUpload = async (
+    blockId: string,
+    file: File,
+    onUrl: (url: string) => void
+  ) => {
     if (file.size > 2 * 1024 * 1024) {
-      onNotify?.("Ukuran gambar maksimal 2 MB.", "error");
+      onNotify?.("Ukuran gambar maksimal 2 MB setelah dipotong.", "error");
       return;
     }
     setUploadingId(blockId);
@@ -525,12 +539,32 @@ export default function GutenbergBlockEditor({
         return;
       }
       onUrl(json.data.url);
+      setBlockCropModal(null);
       onNotify?.("Gambar berhasil diunggah ke CDN.", "success");
     } catch {
       onNotify?.("Gagal mengunggah gambar.", "error");
     } finally {
       setUploadingId(null);
     }
+  };
+
+  const uploadImageForBlock = (
+    blockId: string,
+    file: File,
+    onUrl: (url: string) => void,
+    blockType = "image"
+  ) => {
+    if (file.size > 5 * 1024 * 1024) {
+      onNotify?.("Ukuran gambar awal maksimal 5 MB sebelum diatur frame.", "error");
+      return;
+    }
+    setBlockCropModal({
+      blockId,
+      blockType,
+      file,
+      sourceUrl: null,
+      onUrl,
+    });
   };
 
   const uploadPdfForBlock = async (blockId: string, file: File, onUrl: (url: string) => void) => {
@@ -1040,13 +1074,35 @@ export default function GutenbergBlockEditor({
                           onChange={(e) => {
                             const f = e.target.files?.[0];
                             if (f)
-                              void uploadImageForBlock(block.id, f, (url) =>
-                                updateBlockData(block.id, { url })
+                              uploadImageForBlock(
+                                block.id,
+                                f,
+                                (url) => updateBlockData(block.id, { url }),
+                                block.type
                               );
                             e.target.value = "";
                           }}
                         />
                       </label>
+                      {Boolean(block.data.url) &&
+                        !String(block.data.url).toLowerCase().includes(".svg") && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setBlockCropModal({
+                                blockId: block.id,
+                                blockType: block.type,
+                                file: null,
+                                sourceUrl: String(block.data.url),
+                                onUrl: (url) => updateBlockData(block.id, { url }),
+                              })
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#047857]/30 bg-emerald-50/70 px-2.5 py-1.5 text-xs font-semibold text-[#064E3B] hover:bg-emerald-100"
+                          >
+                            <Crop className="h-3.5 w-3.5 text-[#047857]" />
+                            Atur Frame
+                          </button>
+                        )}
                       <input
                         type="text"
                         value={String(block.data.url || "")}
@@ -1119,12 +1175,17 @@ export default function GutenbergBlockEditor({
                         onChange={(e) => {
                           const f = e.target.files?.[0];
                           if (f)
-                            void uploadImageForBlock(block.id, f, (url) => {
-                              const prev = Array.isArray(block.data.images)
-                                ? block.data.images
-                                : [];
-                              updateBlockData(block.id, { images: [...prev, url] });
-                            });
+                            uploadImageForBlock(
+                              block.id,
+                              f,
+                              (url) => {
+                                const prev = Array.isArray(block.data.images)
+                                  ? block.data.images
+                                  : [];
+                                updateBlockData(block.id, { images: [...prev, url] });
+                              },
+                              "gallery"
+                            );
                           e.target.value = "";
                         }}
                       />
@@ -1324,6 +1385,33 @@ export default function GutenbergBlockEditor({
           </div>
         </div>
       )}
+
+      <ImageCropModal
+        open={blockCropModal !== null}
+        file={blockCropModal?.file ?? null}
+        sourceUrl={blockCropModal?.sourceUrl ?? null}
+        defaultPreset={resolveDefaultPreset("editor", false, blockCropModal?.blockType)}
+        maxExportWidth={1400}
+        onCancel={() => setBlockCropModal(null)}
+        onConfirmFile={(croppedFile) =>
+          blockCropModal
+            ? executeBlockImageUpload(
+                blockCropModal.blockId,
+                croppedFile,
+                blockCropModal.onUrl
+              )
+            : Promise.resolve()
+        }
+        onUseOriginal={(origFile) =>
+          blockCropModal
+            ? executeBlockImageUpload(
+                blockCropModal.blockId,
+                origFile,
+                blockCropModal.onUrl
+              )
+            : Promise.resolve()
+        }
+      />
     </div>
   );
 }
