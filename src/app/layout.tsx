@@ -57,6 +57,14 @@ export default async function RootLayout({
   const settings = await getPublicSiteSettings();
   return (
     <html lang="id" className={`${plusJakarta.variable} ${playfair.variable}`}>
+      <head>
+        <link rel="dns-prefetch" href="https://public.blob.vercel-storage.com" />
+        <link
+          rel="preconnect"
+          href="https://public.blob.vercel-storage.com"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body className="min-h-screen bg-white text-slate-900 antialiased">
         <Suspense fallback={null}>
           <NavigationLoader faviconUrl={settings.faviconUrl} />

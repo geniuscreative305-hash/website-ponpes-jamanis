@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, GraduationCap } from "lucide-react";
+import SmartImage from "./SmartImage";
 
 export interface InstitutionItem {
   id: number;
@@ -70,12 +71,13 @@ export default function InstitutionsFilterGrid({
               className="group flex flex-col overflow-hidden rounded-2xl border border-emerald-900/10 bg-white shadow-xs transition duration-200 hover:-translate-y-1 hover:border-[#047857]/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]"
             >
               <div className="relative h-44 w-full overflow-hidden bg-[#064E3B]">
-                <img
-                  src={item.thumbnailUrl || "/images/seed/lembaga-mts.svg"}
+                <SmartImage
+                  src={item.thumbnailUrl}
+                  fallbackSrc="/images/seed/lembaga-mts.svg"
                   alt={item.name}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                  fill
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  className="object-cover transition duration-300 group-hover:scale-105"
                 />
                 <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#064E3B] shadow-xs">
                   {item.category === "kepesantrenan" ? (

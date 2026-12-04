@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { pages } from "@/db/schema";
 import { requireApiAuth } from "@/lib/auth";
@@ -153,5 +153,69 @@ export async function DELETE(request: Request) {
   });
 
   return jsonOk({ deletedId: id });
+}
+
+export async function PATCH(request: Request) {
+  const auth = await requireApiAuth(["super_admin"]);
+  if ("error" in auth) return jsonError(auth.error, auth.status);
+
+  let body: { ids?: unknown[]; action?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return jsonError("Payload tidak valid.", 400);
+  }
+
+  const ids = Array.isArray(body.ids)
+    ? body.ids.map(parsePositiveId).filter((v): v is number => v !== null)
+    : [];
+  const action = String(body.action || "");
+
+  if (ids.length === 0) {
+    return jsonError("Pilih minimal 1 halaman terlebih dahulu.", 400);
+  }
+
+  if (action === "publish" || action === "draft") {
+    const isPublished = action === "publish";
+    await db
+      .update(pages)
+      .set({ isPublished, updatedAt: new Date() })
+      .where(inArray(pages.id, ids));
+
+    revalidatePublicTags([CACHE_TAGS.PAGES], ["/"]);
+    await recordAuditLog({
+      userId: auth.user.id,
+      action: "BULK_STATUS",
+      targetTable: "pages",
+      targetId: ids.join(","),
+      details: `Ubah status ${ids.length} halaman menjadi ${isPublished ? "Terbit" : "Draft"}`,
+      ipAddress: getClientIp(request),
+    });
+    return jsonOk({ updated: ids.length, isPublished });
+  }
+
+  if (action === "delete") {
+    const deletedRows = await db
+      .delete(pages)
+      .where(inArray(pages.id, ids))
+      .returning({ id: pages.id, heroImageUrl: pages.heroImageUrl });
+
+    for (const row of deletedRows) {
+      if (row.heroImageUrl) await deleteBlobIfManaged(row.heroImageUrl);
+    }
+
+    revalidatePublicTags([CACHE_TAGS.PAGES], ["/"]);
+    await recordAuditLog({
+      userId: auth.user.id,
+      action: "BULK_DELETE",
+      targetTable: "pages",
+      targetId: ids.join(","),
+      details: `Hapus massal ${deletedRows.length} halaman`,
+      ipAddress: getClientIp(request),
+    });
+    return jsonOk({ deleted: deletedRows.length });
+  }
+
+  return jsonError("Aksi massal tidak dikenali.", 400);
 }
 

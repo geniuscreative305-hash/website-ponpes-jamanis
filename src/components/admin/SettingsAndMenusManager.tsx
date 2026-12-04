@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Plus, Save, Trash2, Edit3, ChevronDown, ArrowUp, ArrowDown, Globe } from "lucide-react";
 import ImageUploadField from "./ImageUploadField";
 
@@ -119,6 +119,12 @@ export function SiteSettingsManager({
       ? form.heroSlidesJson
       : DEFAULT_SLIDES;
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (initialData) {
+      setForm(initialData);
+    }
+  }, [initialData]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();

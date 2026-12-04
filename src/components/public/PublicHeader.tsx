@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ChevronDown, Menu, X, ArrowUpRight, Megaphone } from "lucide-react";
 import type { MenuTreeItem, SiteSettingsDTO } from "@/lib/data";
+import SmartImage from "./SmartImage";
 
 interface PublicHeaderProps {
   settings: SiteSettingsDTO;
@@ -78,9 +79,14 @@ export default function PublicHeader({ settings, menus }: PublicHeaderProps) {
             className="group flex items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857] focus-visible:ring-offset-2 rounded-lg"
           >
             <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-emerald-900/15 bg-[#064E3B] p-1 shadow-xs transition group-hover:scale-[1.03]">
-              <img
-                src={settings.logoUrl || "/images/seed/logo-ponpes.svg"}
+              <SmartImage
+                src={settings.logoUrl}
+                fallbackSrc="/images/seed/logo-ponpes.svg"
                 alt={`Logo ${settings.siteName}`}
+                width={44}
+                height={44}
+                priority
+                sizes="44px"
                 className="h-full w-full object-contain"
               />
             </div>

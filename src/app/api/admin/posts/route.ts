@@ -1,6 +1,6 @@
-import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { posts } from "@/db/schema";
+import { posts, users } from "@/db/schema";
 import { requireApiAuth } from "@/lib/auth";
 import { jsonError, jsonOk, parsePositiveId } from "@/lib/api-helpers";
 import { sanitizeHtmlContent, sanitizePlainText, slugify } from "@/lib/sanitize";
@@ -35,8 +35,24 @@ export async function GET(request: Request) {
     .where(whereClause);
 
   const items = await db
-    .select()
+    .select({
+      id: posts.id,
+      title: posts.title,
+      slugUrl: posts.slugUrl,
+      excerpt: posts.excerpt,
+      contentHtml: posts.contentHtml,
+      thumbnailUrl: posts.thumbnailUrl,
+      category: posts.category,
+      authorId: posts.authorId,
+      authorName: users.name,
+      status: posts.status,
+      metaTitle: posts.metaTitle,
+      metaDescription: posts.metaDescription,
+      publishedAt: posts.publishedAt,
+      createdAt: posts.createdAt,
+    })
     .from(posts)
+    .leftJoin(users, eq(posts.authorId, users.id))
     .where(whereClause)
     .orderBy(desc(posts.createdAt))
     .limit(pageSize)
@@ -188,5 +204,72 @@ export async function DELETE(request: Request) {
   });
 
   return jsonOk({ deletedId: id });
+}
+
+export async function PATCH(request: Request) {
+  const auth = await requireApiAuth(["super_admin", "editor"]);
+  if ("error" in auth) return jsonError(auth.error, auth.status);
+
+  let body: { ids?: unknown[]; action?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return jsonError("Payload tidak valid.", 400);
+  }
+
+  const ids = Array.isArray(body.ids)
+    ? body.ids.map(parsePositiveId).filter((v): v is number => v !== null)
+    : [];
+  const action = String(body.action || "");
+
+  if (ids.length === 0) {
+    return jsonError("Pilih minimal 1 berita terlebih dahulu.", 400);
+  }
+
+  if (action === "publish" || action === "draft") {
+    const nextStatus = action === "publish" ? "published" : "draft";
+    await db
+      .update(posts)
+      .set({
+        status: nextStatus,
+        publishedAt: nextStatus === "published" ? new Date() : undefined,
+      })
+      .where(inArray(posts.id, ids));
+
+    revalidatePublicTags([CACHE_TAGS.POSTS], ["/", "/berita"]);
+    await recordAuditLog({
+      userId: auth.user.id,
+      action: "BULK_STATUS",
+      targetTable: "posts",
+      targetId: ids.join(","),
+      details: `Ubah status ${ids.length} berita menjadi ${nextStatus}`,
+      ipAddress: getClientIp(request),
+    });
+    return jsonOk({ updated: ids.length, status: nextStatus });
+  }
+
+  if (action === "delete") {
+    const deletedRows = await db
+      .delete(posts)
+      .where(inArray(posts.id, ids))
+      .returning({ id: posts.id, thumbnailUrl: posts.thumbnailUrl });
+
+    for (const row of deletedRows) {
+      if (row.thumbnailUrl) await deleteBlobIfManaged(row.thumbnailUrl);
+    }
+
+    revalidatePublicTags([CACHE_TAGS.POSTS], ["/", "/berita"]);
+    await recordAuditLog({
+      userId: auth.user.id,
+      action: "BULK_DELETE",
+      targetTable: "posts",
+      targetId: ids.join(","),
+      details: `Hapus massal ${deletedRows.length} berita`,
+      ipAddress: getClientIp(request),
+    });
+    return jsonOk({ deleted: deletedRows.length });
+  }
+
+  return jsonError("Aksi massal tidak dikenali.", 400);
 }
 

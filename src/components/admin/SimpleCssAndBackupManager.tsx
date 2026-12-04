@@ -1,7 +1,22 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Code2, Download, Loader2, Save, Upload } from "lucide-react";
+
+const CSS_PRESETS = [
+  {
+    label: "Rata Kanan-Kiri Artikel",
+    code: "main p, .editorial-prose p {\n  text-align: justify;\n}",
+  },
+  {
+    label: "Judul Hero Lebih Besar",
+    code: "section h1 {\n  letter-spacing: -0.02em;\n}",
+  },
+  {
+    label: "Sudut Kartu Lebih Halus",
+    code: ".rounded-2xl {\n  border-radius: 1.25rem;\n}",
+  },
+];
 
 export function SimpleCssManager({
   initialCss,
@@ -15,8 +30,18 @@ export function SimpleCssManager({
   const [css, setCss] = useState(initialCss || "");
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    setCss(initialCss || "");
+  }, [initialCss]);
+
+  const hasTypoTeks = /\bteks-align\b/i.test(css);
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (hasTypoTeks) {
+      onNotify("Periksa kembali: gunakan properti CSS 'text-align' (bukan 'teks-align').", "error");
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch("/api/admin/settings", {
@@ -56,6 +81,28 @@ export function SimpleCssManager({
           </p>
         </div>
       </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          Sisipkan Contoh Cepat:
+        </span>
+        {CSS_PRESETS.map((preset) => (
+          <button
+            key={preset.label}
+            type="button"
+            onClick={() => setCss((prev) => (prev ? `${prev}\n\n${preset.code}` : preset.code))}
+            className="rounded-lg border border-emerald-900/15 bg-[#F6F8F7] px-2.5 py-1 text-xs font-semibold text-[#064E3B] hover:bg-emerald-50"
+          >
+            + {preset.label}
+          </button>
+        ))}
+      </div>
+
+      {hasTypoTeks && (
+        <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-[#B45309]">
+          Terdeteksi typo <code>teks-align</code> — properti CSS yang valid adalah <code>text-align</code>.
+        </div>
+      )}
 
       <textarea
         rows={14}

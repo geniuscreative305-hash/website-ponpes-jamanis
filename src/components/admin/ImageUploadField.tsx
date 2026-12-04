@@ -12,6 +12,69 @@ interface ImageUploadFieldProps {
   onNotify?: (msg: string, type?: "success" | "error") => void;
 }
 
+async function compressImageBeforeUpload(file: File, maxDim = 1600): Promise<File> {
+  if (
+    typeof window === "undefined" ||
+    file.type === "image/svg+xml" ||
+    file.type === "image/x-icon" ||
+    file.type === "image/vnd.microsoft.icon" ||
+    file.size <= 220 * 1024
+  ) {
+    return file;
+  }
+
+  return new Promise((resolve) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new window.Image();
+    img.onload = () => {
+      try {
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          URL.revokeObjectURL(objectUrl);
+          resolve(file);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob(
+          (blob) => {
+            URL.revokeObjectURL(objectUrl);
+            if (!blob || blob.size >= file.size) {
+              resolve(file);
+              return;
+            }
+            const baseName = file.name.replace(/\.[^.]+$/, "");
+            resolve(
+              new File([blob], `${baseName}.webp`, {
+                type: "image/webp",
+                lastModified: Date.now(),
+              })
+            );
+          },
+          "image/webp",
+          0.84
+        );
+      } catch {
+        URL.revokeObjectURL(objectUrl);
+        resolve(file);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(file);
+    };
+    img.src = objectUrl;
+  });
+}
+
 export default function ImageUploadField({
   label,
   value,
@@ -26,16 +89,25 @@ export default function ImageUploadField({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 2 * 1024 * 1024) {
-      onNotify?.("Ukuran gambar melebihi batas maksimal 2 MB.", "error");
+    if (file.size > 4 * 1024 * 1024) {
+      onNotify?.("Ukuran gambar awal terlalu besar (maksimal 4 MB sebelum kompresi).", "error");
       e.target.value = "";
       return;
     }
 
     setUploading(true);
     try {
+      const processedFile = isFavicon
+        ? file
+        : await compressImageBeforeUpload(file, folder === "hero" ? 1920 : 1400);
+
+      if (processedFile.size > 2 * 1024 * 1024) {
+        onNotify?.("Ukuran gambar setelah kompresi masih melebihi batas 2 MB.", "error");
+        return;
+      }
+
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", processedFile);
       formData.append("folder", folder);
       formData.append("isFavicon", isFavicon ? "true" : "false");
 

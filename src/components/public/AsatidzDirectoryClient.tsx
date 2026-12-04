@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { BookOpen, Calendar, MapPin, Search, UserCheck, X } from "lucide-react";
 import { formatIndonesianDate } from "@/lib/format";
+import SmartImage from "./SmartImage";
 
 export interface AsatidzItem {
   id: number;
@@ -72,10 +73,13 @@ export default function AsatidzDirectoryClient({ items }: AsatidzDirectoryClient
                 className="flex flex-col overflow-hidden rounded-2xl border border-emerald-900/15 bg-white shadow-sm transition hover:border-[#047857]/40 hover:shadow-md sm:flex-row"
               >
                 <div className="relative h-64 w-full shrink-0 bg-[#064E3B] sm:h-auto sm:w-52">
-                  <img
-                    src={person.photoUrl || "/images/seed/pengasuh.svg"}
+                  <SmartImage
+                    src={person.photoUrl}
+                    fallbackSrc="/images/seed/pengasuh.svg"
                     alt={person.fullName}
-                    className="h-full w-full object-cover"
+                    fill
+                    sizes="(max-width: 640px) 100vw, 208px"
+                    className="object-cover"
                   />
                 </div>
                 <div className="flex flex-1 flex-col p-6">
@@ -150,11 +154,14 @@ export default function AsatidzDirectoryClient({ items }: AsatidzDirectoryClient
                 key={person.id}
                 className="flex flex-col overflow-hidden rounded-2xl border border-emerald-900/10 bg-white shadow-xs transition hover:-translate-y-0.5 hover:border-[#047857]/35 hover:shadow-md"
               >
-                <div className="h-52 w-full overflow-hidden bg-[#064E3B]">
-                  <img
-                    src={person.photoUrl || "/images/seed/ustadz-1.svg"}
+                <div className="relative h-52 w-full overflow-hidden bg-[#064E3B]">
+                  <SmartImage
+                    src={person.photoUrl}
+                    fallbackSrc="/images/seed/ustadz-1.svg"
                     alt={person.fullName}
-                    className="h-full w-full object-cover"
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    className="object-cover"
                   />
                 </div>
                 <div className="flex flex-1 flex-col p-5">
@@ -216,11 +223,16 @@ export default function AsatidzDirectoryClient({ items }: AsatidzDirectoryClient
           >
             <div className="flex items-start justify-between border-b border-slate-100 bg-[#064E3B] px-6 py-5 text-white">
               <div className="flex items-center gap-4">
-                <img
-                  src={selected.photoUrl || "/images/seed/pengasuh.svg"}
-                  alt={selected.fullName}
-                  className="h-16 w-16 rounded-xl border border-amber-300/40 object-cover"
-                />
+                <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-amber-300/40 bg-emerald-950/40">
+                  <SmartImage
+                    src={selected.photoUrl}
+                    fallbackSrc="/images/seed/pengasuh.svg"
+                    alt={selected.fullName}
+                    fill
+                    sizes="64px"
+                    className="object-cover"
+                  />
+                </div>
                 <div>
                   <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
                     {selected.groupType === "pengasuh" ? "Dewan Pengasuh" : "Dewan Asatidz"}

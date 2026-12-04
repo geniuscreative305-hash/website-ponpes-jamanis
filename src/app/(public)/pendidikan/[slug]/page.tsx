@@ -9,6 +9,7 @@ import {
   getPublicSiteSettings,
 } from "@/lib/data";
 import JsonLd from "@/components/public/JsonLd";
+import SmartImage from "@/components/public/SmartImage";
 
 export const revalidate = 3600;
 
@@ -109,11 +110,14 @@ export default async function InstitutionDetailPage({
           {/* Konten Profil Jenjang */}
           <article className="rounded-2xl border border-emerald-900/10 bg-white p-6 shadow-xs sm:p-10 lg:col-span-8">
             {inst.thumbnailUrl && (
-              <div className="mb-8 overflow-hidden rounded-xl border border-emerald-900/10 bg-[#064E3B]">
-                <img
+              <div className="relative mb-8 h-64 w-full overflow-hidden rounded-xl border border-emerald-900/10 bg-[#064E3B] sm:h-80">
+                <SmartImage
                   src={inst.thumbnailUrl}
                   alt={inst.name}
-                  className="h-64 w-full object-cover sm:h-80"
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 768px"
+                  className="object-cover"
                 />
               </div>
             )}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, Mail, MapPin, Phone } from "lucide-react";
 import type { SiteSettingsDTO } from "@/lib/data";
+import SmartImage from "./SmartImage";
 
 interface PublicFooterProps {
   settings: SiteSettingsDTO;
@@ -18,9 +19,13 @@ export default function PublicFooter({ settings }: PublicFooterProps) {
           <div className="lg:col-span-5">
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-amber-400/30 bg-emerald-950/60 p-1.5">
-                <img
-                  src={settings.footerLogoUrl || settings.logoUrl || "/images/seed/logo-ponpes.svg"}
+                <SmartImage
+                  src={settings.footerLogoUrl || settings.logoUrl}
+                  fallbackSrc="/images/seed/logo-ponpes.svg"
                   alt={`Logo ${settings.siteName}`}
+                  width={48}
+                  height={48}
+                  sizes="48px"
                   className="h-full w-full object-contain"
                 />
               </div>

@@ -4,6 +4,7 @@ import { ArrowRight, Search } from "lucide-react";
 import { getPublicPostsPaginated } from "@/lib/data";
 import { formatIndonesianDate } from "@/lib/format";
 import JsonLd from "@/components/public/JsonLd";
+import SmartImage from "@/components/public/SmartImage";
 
 export const metadata: Metadata = {
   title: "Berita & Artikel Kepesantrenan",
@@ -132,11 +133,14 @@ export default async function BeritaListPage({
                   href={`/berita/${post.slugUrl}`}
                   className="group flex flex-col overflow-hidden rounded-2xl border border-emerald-900/10 bg-white shadow-xs transition hover:-translate-y-1 hover:border-[#047857]/35 hover:shadow-md"
                 >
-                  <div className="h-48 w-full overflow-hidden bg-[#064E3B]">
-                    <img
-                      src={post.thumbnailUrl || "/images/seed/berita-psb.svg"}
+                  <div className="relative h-48 w-full overflow-hidden bg-[#064E3B]">
+                    <SmartImage
+                      src={post.thumbnailUrl}
+                      fallbackSrc="/images/seed/berita-psb.svg"
                       alt={post.title}
-                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                      fill
+                      sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      className="object-cover transition duration-300 group-hover:scale-105"
                     />
                   </div>
                   <div className="flex flex-1 flex-col p-5">

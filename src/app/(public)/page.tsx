@@ -10,6 +10,7 @@ import {
   ScrollText,
   Sparkles,
 } from "lucide-react";
+import SmartImage from "@/components/public/SmartImage";
 import {
   getPublicGalleries,
   getPublicHeroSlides,
@@ -177,13 +178,16 @@ export default async function HomePage() {
           <div className="grid grid-cols-1 items-center gap-10 rounded-3xl border border-emerald-900/10 bg-white p-6 shadow-xs sm:p-10 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-5">
               <div className="relative mx-auto max-w-sm overflow-hidden rounded-2xl border-4 border-[#064E3B]/10 bg-[#064E3B] shadow-md">
-                <img
-                  src={settings.sambutanPhotoUrl || "/images/seed/pengasuh.svg"}
-                  alt={settings.sambutanName}
-                  loading="lazy"
-                  decoding="async"
-                  className="aspect-4/4 w-full object-cover"
-                />
+                <div className="relative aspect-square w-full bg-[#064E3B]">
+                  <SmartImage
+                    src={settings.sambutanPhotoUrl}
+                    fallbackSrc="/images/seed/pengasuh.svg"
+                    alt={settings.sambutanName}
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 384px"
+                    className="object-cover"
+                  />
+                </div>
                 <div className="border-t-2 border-[#D97706] bg-[#064E3B] px-5 py-3.5 text-white">
                   <p className="font-serif text-base font-bold">{settings.sambutanName}</p>
                   <p className="text-xs text-amber-300">{settings.sambutanRole}</p>
@@ -280,13 +284,14 @@ export default async function HomePage() {
                       href={`/berita/${post.slugUrl}`}
                       className="group flex flex-col gap-4 rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-xs transition hover:border-[#047857]/35 hover:shadow-md sm:flex-row"
                     >
-                      <div className="h-40 w-full shrink-0 overflow-hidden rounded-xl bg-[#064E3B] sm:h-32 sm:w-44">
-                        <img
-                          src={post.thumbnailUrl || "/images/seed/berita-psb.svg"}
+                      <div className="relative h-40 w-full shrink-0 overflow-hidden rounded-xl bg-[#064E3B] sm:h-32 sm:w-44">
+                        <SmartImage
+                          src={post.thumbnailUrl}
+                          fallbackSrc="/images/seed/berita-psb.svg"
                           alt={post.title}
-                          loading="lazy"
-                          decoding="async"
-                          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                          fill
+                          sizes="(max-width: 640px) 100vw, 176px"
+                          className="object-cover transition duration-300 group-hover:scale-105"
                         />
                       </div>
                       <div className="flex flex-1 flex-col justify-center">

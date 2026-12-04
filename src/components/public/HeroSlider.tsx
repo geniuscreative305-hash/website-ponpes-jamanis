@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight, Compass } from "lucide-react";
+import SmartImage from "./SmartImage";
 
 export interface HeroSlideView {
   imageUrl: string;
@@ -102,13 +103,15 @@ export default function HeroSlider({
       >
         {safeSlides.map((slide, idx) => (
           <div key={idx} className="relative h-full w-full shrink-0">
-            <img
-              src={slide.imageUrl || "/images/seed/hero-ponpes.svg"}
+            <SmartImage
+              src={slide.imageUrl}
+              fallbackSrc="/images/seed/hero-ponpes.svg"
               alt={slide.title || siteName}
+              fill
+              priority={idx === 0}
+              sizes="100vw"
               draggable={false}
-              loading={idx === 0 ? "eager" : "lazy"}
-              decoding="async"
-              className="h-full w-full object-cover opacity-70"
+              className="object-cover opacity-70"
             />
             <div className="absolute inset-0 bg-linear-to-r from-[#042f24]/95 via-[#064E3B]/80 to-[#064E3B]/35" />
           </div>

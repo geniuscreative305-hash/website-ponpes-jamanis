@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { ChevronLeft, ChevronRight, Expand, PlayCircle, X } from "lucide-react";
 import { extractYoutubeEmbedUrl } from "@/lib/format";
+import SmartImage from "./SmartImage";
 
 export interface GalleryItem {
   id: number;
@@ -52,12 +53,12 @@ export default function GalleryLightboxSection({
                   onClick={() => setSelectedIndex(idx)}
                   className="group relative aspect-4/3 overflow-hidden rounded-xl border border-emerald-900/10 bg-[#064E3B] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#047857] focus-visible:ring-offset-2"
                 >
-                  <img
+                  <SmartImage
                     src={item.imageUrl}
                     alt={item.title}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                    fill
+                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                    className="object-cover transition duration-300 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 flex flex-col justify-between bg-linear-to-t from-black/75 via-black/10 to-transparent p-3 opacity-90 transition group-hover:opacity-100">
                     <div className="flex justify-end">
@@ -143,9 +144,13 @@ export default function GalleryLightboxSection({
             </div>
 
             <div className="relative flex max-h-[75vh] items-center justify-center bg-black">
-              <img
+              <SmartImage
                 src={currentItem.imageUrl}
                 alt={currentItem.title}
+                width={1200}
+                height={800}
+                priority
+                sizes="(max-width: 1024px) 100vw, 896px"
                 className="max-h-[75vh] w-auto object-contain"
               />
               {galleries.length > 1 && (

@@ -6,6 +6,7 @@ import { getPublicLatestPosts, getPublicPostBySlug, getPublicSiteSettings } from
 import { formatIndonesianDate } from "@/lib/format";
 import ArticleReaderClient from "@/components/public/ArticleReaderClient";
 import JsonLd from "@/components/public/JsonLd";
+import SmartImage from "@/components/public/SmartImage";
 
 export const revalidate = 3600;
 
@@ -112,11 +113,14 @@ export default async function BeritaDetailPage({
             <p className="mt-4 text-base leading-relaxed text-slate-600">{post.excerpt}</p>
 
             {post.thumbnailUrl && (
-              <div className="my-7 overflow-hidden rounded-2xl border border-emerald-900/10 bg-[#064E3B]">
-                <img
+              <div className="relative my-7 aspect-16/9 max-h-96 w-full overflow-hidden rounded-2xl border border-emerald-900/10 bg-[#064E3B]">
+                <SmartImage
                   src={post.thumbnailUrl}
                   alt={post.title}
-                  className="max-h-96 w-full object-cover"
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 768px"
+                  className="object-cover"
                 />
               </div>
             )}

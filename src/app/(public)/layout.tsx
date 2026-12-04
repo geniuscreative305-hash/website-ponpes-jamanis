@@ -18,7 +18,9 @@ export default async function PublicLayout({
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      {safeCustomCss && <style dangerouslySetInnerHTML={{ __html: safeCustomCss }} />}
+      {safeCustomCss && (
+        <style id="ponpes-custom-css" dangerouslySetInnerHTML={{ __html: safeCustomCss }} />
+      )}
       <PublicHeader settings={settings} menus={menus} />
       <main className="flex-1">{children}</main>
       <PublicFooter settings={settings} />

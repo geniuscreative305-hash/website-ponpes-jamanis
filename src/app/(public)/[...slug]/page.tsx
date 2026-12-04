@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getPublicPageBySlug } from "@/lib/data";
 import { formatIndonesianDate } from "@/lib/format";
 import JsonLd from "@/components/public/JsonLd";
+import SmartImage from "@/components/public/SmartImage";
 
 export const revalidate = 3600;
 
@@ -61,10 +62,13 @@ export default async function DynamicCmsPage({
 
       <div className="relative overflow-hidden bg-[#064E3B] py-14 text-white sm:py-16">
         {page.heroImageUrl && (
-          <img
+          <SmartImage
             src={page.heroImageUrl}
             alt={page.title}
-            className="absolute inset-0 h-full w-full object-cover opacity-20"
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover opacity-20"
           />
         )}
         <div className="relative mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
